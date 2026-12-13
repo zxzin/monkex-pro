@@ -1,6 +1,8 @@
-# Monkex · Codex × Antigravity 双端看板
+<img src="desktop_shell/src-tauri/icons/monkex-blue-cap/128x128.png" width="80" alt="Monkex Pro">
 
-[English](README.en.md) · [下载预览版](https://github.com/zxzin/Monkex/releases) · [让 Codex 帮你安装](INSTALL_WITH_CODEX.md) · [交互手册](#先试试交互手册) · [反馈问题](https://github.com/zxzin/Monkex/issues)
+# Monkex Pro · Codex × Antigravity 双端看板
+
+[English](README.en.md) · [下载 Pro 源码 ZIP](https://github.com/zxzin/monkex-pro/archive/refs/heads/main.zip) · [构建指南](#开发者构建) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/zxzin/monkex-pro/issues)
 
 Codex 在跑任务，桌面上的香蕉也在慢慢成熟。**绿香蕉表示进行中，黄香蕉表示完成待查看，读完就留下香蕉皮。** 打开 Monkex 看板，点一下任务，就能回到 Codex 原对话。
 
@@ -8,7 +10,7 @@ Codex 在跑任务，桌面上的香蕉也在慢慢成熟。**绿香蕉表示进
 
 **双端版 · `main` 源码（macOS）**：点击 Monkex 名称下方的来源按钮，在「双端 / Codex / 反重力」之间切换。Codex 任务卡用紫框，反重力任务卡用蓝框；黄绿底色和香蕉标记任务状态。双端额度按 Codex、Gemini、Claude/GPT 分行，按「本周 / 5 小时」分列，五项余额与各自的重置时间并排。看板按当前任务数量伸缩，屏幕放不下时仅滚动任务列表。紫色区域对应 Codex，蓝色区域对应反重力；Codex 的 5 小时格显示「—」，表示此处不提供该项。单看 Codex 时，健康猴与金币之间显示「周剩余」，点它查看重置时间；下一行显示余额、重置卡到期时间和张数。反重力单端沿用按模型并排的紧凑额度栏。登录 Google 官方 Antigravity CLI 后，关闭设置页仍会自动更新。点击任务可跳回原对话；反重力任务跳转需要 macOS 辅助功能权限。详见[双端看板](docs/DUAL_BOARD.md)。下方的公开安装包仍为旧版。
 
-> **先看版本：** 当前 `main` 为 2026-12-09 双端版源码，详见[本次版本记录](CHANGELOG.md#source-update--2026-12-09)。公开安装包仍是 **v0.1.2 Preview（2026-09-09）**，尚未包含双端看板、子 Agent、新版常用／最近打开及后续界面与兼容修复。最新功能需从源码构建；下载前请先查看[版本说明](#下载与版本)。公开包核验日期：2026-12-09。下方图片演示基础交互，新版布局以当前源码为准。
+> **Monkex Pro · 2026-12-13**｜小猴随任务开工和休息，支持更换帽子与颜色。看板新增对话搜索与返回，网络评分和任务告警分开显示。下载上方源码后请按[构建指南](#开发者构建)安装，应用名称保留为 Monkex。下方演示图与 v0.1.2 安装包来自原版 Monkex。
 
 <p align="center">
   <img src="docs/media/monkex-showcase-hero.zh.jpg" width="960" alt="Monkex 桌面小树与任务看板：绿香蕉表示运行，黄香蕉表示待查看，花盆显示周剩余额度。">
@@ -101,7 +103,7 @@ Codex 在跑任务，桌面上的香蕉也在慢慢成熟。**绿香蕉表示进
 
 v0.1.2 是较早的预览版。近期 Codex 程序发现与重连修复尚未进入该安装包，更新后的 Codex 可能无法被旧包识别。遇到连接问题，请先核对版本和[故障排查](docs/INSTALL.md)，保留已有任务与数据。
 
-### 公开安装包
+### 原版 Monkex 安装包（不含 Pro 功能）
 
 | 电脑 | 下载 v0.1.2 Preview | 安装方式 |
 | --- | --- | --- |
@@ -111,7 +113,7 @@ v0.1.2 是较早的预览版。近期 Codex 程序发现与重连修复尚未进
 
 下载后核对同一 Release 的 [SHA256SUMS.txt](https://github.com/zxzin/Monkex/releases/download/v0.1.2/SHA256SUMS.txt)。macOS 包采用 ad-hoc 签名、未经过 Apple 公证；Windows 包没有发行者签名。系统可能提示风险，请核验来源后自行决定是否继续，保持系统安全保护开启。Windows 已通过 CI 安装与离线启动检查，真实已登录 Codex 的完整集成仍需真机验证。
 
-### 把这段话发给 Codex
+### 用 Codex 安装原版 Monkex
 
 适用于拥有本机操作权限的 Codex。它会识别系统、核对公开包并协助安装，登录和系统安全确认由你完成。
 
@@ -136,7 +138,7 @@ v0.1.2 是较早的预览版。近期 Codex 程序发现与重连修复尚未进
 
 ## 先试试交互手册
 
-[下载中文 HTML](https://github.com/zxzin/Monkex/raw/refs/heads/main/docs/guide.html) · [Download English HTML](https://github.com/zxzin/Monkex/raw/refs/heads/main/docs/guide.en.html)
+[下载中文 HTML](https://github.com/zxzin/monkex-pro/raw/refs/heads/main/docs/guide.html) · [Download English HTML](https://github.com/zxzin/monkex-pro/raw/refs/heads/main/docs/guide.en.html)
 
 保存后用浏览器打开即可。单文件内嵌图片、猴子动画与交互，支持离线浏览和手机排版，无需安装 Monkex 或登录 Codex。
 
@@ -179,7 +181,7 @@ v0.1.2 是较早的预览版。近期 Codex 程序发现与重连修复尚未进
 
 </details>
 
-反馈问题时，请附上 Monkex 版本、Release 标签或源码 commit、系统与架构、Codex 版本和复现步骤；截图先遮住任务内容、路径、账号与余额。请勿上传凭据或完整的私人任务日志。[提交 Issue](https://github.com/zxzin/Monkex/issues)
+反馈问题时，请附上 Monkex 版本、Release 标签或源码 commit、系统与架构、Codex 版本和复现步骤；截图先遮住任务内容、路径、账号与余额。请勿上传凭据或完整的私人任务日志。[提交 Issue](https://github.com/zxzin/monkex-pro/issues)
 
 ## 本机数据与边界
 

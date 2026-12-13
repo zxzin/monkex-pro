@@ -9,6 +9,7 @@ struct BridgeError: Error {
     init(_ code: String) { self.code = code }
 }
 
+#if !MONKEX_NAV_TEST
 func axAttr(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
     var result: CFTypeRef?
     guard AXUIElementCopyAttributeValue(e, name as CFString, &result) == .success else { return nil }
@@ -38,6 +39,26 @@ func appAX() throws -> (NSRunningApplication, AXUIElement) {
     return (running, application)
 }
 
+private func raiseWindow(_ window: AXUIElement, _ running: NSRunningApplication) throws {
+    if running.isHidden { _ = running.unhide() }
+    if axAttr(window, "AXMinimized") as? Bool == true {
+        guard AXUIElementSetAttributeValue(window, "AXMinimized" as CFString, kCFBooleanFalse) == .success else {
+            throw BridgeError("window_not_visible")
+        }
+    }
+    guard running.isActive || running.activate(options: []) else { throw BridgeError("activate_failed") }
+    // Only the verified target window is brought forward. The final AX focus
+    // check, rather than the return code from AXRaise, confirms the result.
+    _ = AXUIElementSetAttributeValue(window, "AXMain" as CFString, kCFBooleanTrue)
+    _ = AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+}
+private func press(_ link: AXUIElement) throws {
+    guard AXUIElementPerformAction(link, kAXPressAction as CFString) == .success else {
+        throw BridgeError("press_failed")
+    }
+}
+#endif
+
 private func publicURL(_ e: AXUIElement) -> URL? {
     if let url = axAttr(e, "AXURL") as? URL { return url }
     return URL(string: axText(e, "AXURL"))
@@ -45,7 +66,7 @@ private func publicURL(_ e: AXUIElement) -> URL? {
 private func onClientOrigin(_ url: URL, _ origin: URL? = nil) -> Bool {
     guard let host = url.host, ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host.lowercased()),
           let scheme = url.scheme, ["http", "https"].contains(scheme),
-          url.port != nil, url.user == nil, url.password == nil else { return false }
+          let port = url.port, (1...65535).contains(port), url.user == nil, url.password == nil else { return false }
     guard let origin = origin else { return true }
     return host == origin.host && scheme == origin.scheme && url.port == origin.port
 }
@@ -61,10 +82,7 @@ private struct Nav {
     let links: [(String, String, AXUIElement)]
 }
 
-private func clientDocument(_ app: AXUIElement) throws -> (AXUIElement, AXUIElement, URL) {
-    guard let window = axElement(app, "AXMainWindow") ?? axElement(app, "AXFocusedWindow") else {
-        throw BridgeError("window_unavailable")
-    }
+private func clientDocument(_ window: AXUIElement) throws -> (AXUIElement, URL) {
     var queue = [(window, 0)], i = 0, candidates: [(AXUIElement, URL)] = []
     while i < queue.count && i < 100 {
         let (e, depth) = queue[i]; i += 1
@@ -81,23 +99,38 @@ private func clientDocument(_ app: AXUIElement) throws -> (AXUIElement, AXUIElem
         if depth < 8 { queue.append(contentsOf: axChildren(e).prefix(80).map { ($0, depth + 1) }) }
     }
     guard candidates.count == 1, let (web, origin) = candidates.first else { throw BridgeError("client_window_unavailable") }
-    return (window, web, origin)
+    return (web, origin)
 }
 
-private func navigation(_ app: AXUIElement) throws -> Nav {
-    let (window, web, origin) = try clientDocument(app)
+private let sidebarNames = ["Sidebar", "Project sidebar", "Projects sidebar", "Conversation sidebar",
+                            "侧边栏", "側邊欄", "项目侧边栏", "專案側邊欄", "对话侧边栏", "對話側邊欄"]
+private let containers = ["AXWebArea", "AXGroup", "AXScrollArea", "AXSplitGroup", "AXList",
+                          "AXLandmarkNavigation", "AXOutline", "AXRow", "AXListItem"]
+private func navigation(_ window: AXUIElement, _ web: AXUIElement, _ origin: URL) throws -> Nav {
     var queue = [(web, 0)], i = 0
     var sidebar: AXUIElement?
-    while i < queue.count && i < 140 {
+    var landmark: AXUIElement?
+    while i < queue.count && i < 180 {
         let (e, depth) = queue[i]; i += 1
-        if depth > 0 && axRole(e) == "AXWebArea" { continue }
-        if ["Sidebar", "侧边栏", "側邊欄"].contains(axText(e, "AXDescription")) ||
-           ["Sidebar", "侧边栏", "側邊欄"].contains(axText(e, "AXTitle")) { sidebar = e; break }
-        if depth < 16 && ["AXWebArea", "AXGroup", "AXScrollArea", "AXSplitGroup", "AXList", "AXLandmarkNavigation"].contains(axRole(e)) {
-            queue.append(contentsOf: axChildren(e).prefix(80).map { ($0, depth + 1) })
+        let role = axRole(e)
+        if depth > 0 && role == "AXWebArea" { continue }
+        guard containers.contains(role) || role == "AXDialog" || role == "AXSheet" else { continue }
+        let names = [axText(e, "AXDescription"), axText(e, "AXTitle")]
+        if ["AXDialog", "AXSheet", "AXGroup"].contains(role) &&
+            names.contains(where: { ["Settings", "设置", "設定"].contains($0) }) {
+            throw BridgeError("settings_open")
+        }
+        guard containers.contains(role) else { continue }
+        if names.contains(where: sidebarNames.contains) { sidebar = e; continue }
+        if role == "AXLandmarkNavigation" || axText(e, "AXSubrole") == "AXLandmarkNavigation" {
+            landmark = landmark ?? e
+        }
+        // Only inspect siblings for a modal after finding the named sidebar.
+        if sidebar == nil && depth < 16 {
+            queue.append(contentsOf: axChildren(e).prefix(48).map { ($0, depth + 1) })
         }
     }
-    guard let sidebar = sidebar else { throw BridgeError("sidebar_unavailable") }
+    guard let sidebar = sidebar ?? landmark else { throw BridgeError("sidebar_unavailable") }
     var links: [(String, String, AXUIElement)] = [], hasHome = false
     queue = [(sidebar, 0)]; i = 0
     while i < queue.count && i < 1500 {
@@ -111,13 +144,75 @@ private func navigation(_ app: AXUIElement) throws -> Nav {
                     links.append((id, String(label.prefix(190)), e))
                 }
             }
-        case "AXWebArea", "AXButton", "AXPopUpButton", "AXStaticText", "AXImage": break
+        case "AXWebArea", "AXButton", "AXPopUpButton", "AXStaticText", "AXImage",
+             "AXTextArea", "AXTextField", "AXDialog", "AXSheet": break
         default:
             if depth < 22 { queue.append(contentsOf: axChildren(e).prefix(256).map { ($0, depth + 1) }) }
         }
     }
-    guard hasHome else { throw BridgeError("sidebar_layout_changed") }
+    // A named sidebar plus a live, same-origin conversation link is also a
+    // positive identity: some layouts represent Home with a button.
+    guard hasHome || (!links.isEmpty && [axText(sidebar, "AXDescription"), axText(sidebar, "AXTitle")]
+        .contains(where: sidebarNames.contains)) else { throw BridgeError("sidebar_layout_changed") }
     return Nav(window: window, origin: origin, links: links)
+}
+
+private func navigations(_ app: AXUIElement) throws -> [Nav] {
+    let preferred = ["AXFocusedWindow", "AXMainWindow"].compactMap { axElement(app, $0) }
+    let windows = axAttr(app, "AXWindows") as? [AXUIElement] ?? []
+    var unique: [AXUIElement] = []
+    for window in preferred + windows.prefix(8) where !unique.contains(where: { CFEqual($0, window) }) {
+        unique.append(window)
+    }
+    guard !unique.isEmpty else { throw BridgeError("window_unavailable") }
+    var found: [Nav] = [], failure = BridgeError("client_window_unavailable")
+    var origin: URL?
+    for window in unique {
+        guard let (web, url) = try? clientDocument(window) else { continue }
+        // A distinct local server may belong to another profile. Keep the
+        // entire result within one application process and one client origin.
+        guard onClientOrigin(url, origin) else { throw BridgeError("window_ambiguous") }
+        origin = url
+        do { found.append(try navigation(window, web, url)) }
+        catch let error as BridgeError {
+            if failure.code != "settings_open" { failure = error }
+        }
+    }
+    guard !found.isEmpty else { throw failure }
+    return found
+}
+
+private func foreground(_ nav: Nav, _ app: AXUIElement, _ running: NSRunningApplication) -> Bool {
+    guard running.isActive, !running.isHidden, axAttr(nav.window, "AXMinimized") as? Bool == false,
+          let focused = axElement(app, "AXFocusedWindow") ?? axElement(app, "AXMainWindow"),
+          CFEqual(focused, nav.window) else { return false }
+    return true
+}
+
+private func open(_ id: String, _ nav: Nav, _ app: AXUIElement, _ running: NSRunningApplication) throws {
+    try raiseWindow(nav.window, running)
+    let ready = ProcessInfo.processInfo.systemUptime + 1.25
+    while !foreground(nav, app, running) {
+        guard ProcessInfo.processInfo.systemUptime < ready else { throw BridgeError("window_not_visible") }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+    }
+    // Restoring a minimized window can replace its renderer. Reacquire the
+    // exact UUID in that window and revalidate the current origin before use.
+    let (web, url) = try clientDocument(nav.window)
+    guard onClientOrigin(url, nav.origin) else { throw BridgeError("target_unavailable") }
+    let live = try navigation(nav.window, web, url)
+    guard let match = live.links.first(where: { $0.0 == id }),
+          let href = publicURL(match.2), onClientOrigin(href, nav.origin),
+          conversationID(href) == id else { throw BridgeError("target_unavailable") }
+    guard foreground(nav, app, running) else { throw BridgeError("window_not_visible") }
+    if conversationID(url) != id { try press(match.2) }
+    let end = ProcessInfo.processInfo.systemUptime + 2.5
+    repeat {
+        if foreground(nav, app, running), let (_, current) = try? clientDocument(nav.window),
+           onClientOrigin(current, nav.origin), conversationID(current) == id { return }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.08))
+    } while ProcessInfo.processInfo.systemUptime < end
+    throw BridgeError("target_unconfirmed")
 }
 
 private func run() throws -> [String: Any] {
@@ -132,31 +227,25 @@ private func run() throws -> [String: Any] {
         throw BridgeError("invalid_target")
     }
     let (running, app) = try appAX()
-    let nav = try navigation(app)
+    let candidates = try navigations(app)
     guard let target else {
-        return ["ok": true, "rows": nav.links.map { ["id": $0.0, "title": $0.1, "selected": conversationID(nav.origin) == $0.0] as [String: Any] }]
+        var seen = Set<String>(), rows: [[String: Any]] = []
+        for nav in candidates {
+            for (id, title, _) in nav.links where seen.insert(id).inserted {
+                rows.append(["id": id, "title": title, "selected": conversationID(nav.origin) == id])
+                if rows.count == 512 { break }
+            }
+            if rows.count == 512 { break }
+        }
+        return ["ok": true, "rows": rows]
     }
     let id = target.uuidString.lowercased()
-    guard let match = nav.links.first(where: { $0.0 == id }),
-          let liveURL = publicURL(match.2), onClientOrigin(liveURL, nav.origin),
-          conversationID(liveURL) == id else { throw BridgeError("target_unavailable") }
-    // Hold the original AX element for the exact press. A removed row fails rather
-    // than navigating by title, coordinates, ordinal position, or a stored URI.
-    guard running.activate(options: []) else { throw BridgeError("activate_failed") }
-    _ = AXUIElementPerformAction(nav.window, kAXRaiseAction as CFString)
-    guard AXUIElementPerformAction(match.2, kAXPressAction as CFString) == .success else {
-        throw BridgeError("press_failed")
+    let matches = candidates.filter { $0.links.contains { $0.0 == id } }
+    guard let nav = matches.first(where: { conversationID($0.origin) == id }) ?? matches.first else {
+        throw BridgeError("target_unavailable")
     }
-    let end = Date().addingTimeInterval(2.0)
-    repeat {
-        // Reacquire the actual main document: navigating may replace the renderer's AX node.
-        if running.isActive, let (window, _, url) = try? clientDocument(app), CFEqual(window, nav.window),
-           onClientOrigin(url, nav.origin), conversationID(url) == id {
-            return ["ok": true, "id": id, "verified": true]
-        }
-        RunLoop.current.run(until: Date().addingTimeInterval(0.08))
-    } while Date() < end
-    throw BridgeError("target_unconfirmed")
+    try open(id, nav, app, running)
+    return ["ok": true, "id": id, "verified": true]
 }
 
 let output: [String: Any]

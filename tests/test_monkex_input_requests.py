@@ -28,6 +28,13 @@ def reply(call="call-a", indexes=(0,), *, role="UserMessage", status=None):
 
 
 class InputStateTests(unittest.TestCase):
+    def test_summary_keeps_human_request_and_skips_structured_reply(self):
+        question = reply(role="userMessage")
+        user = {"type": "userMessage", "content": "整理本周工作并汇总所有项目进展"}
+        self.assertEqual(describe({}, [{"items": [user, question]}], owned=False)["summary"], user["content"])
+        raw = question["content"][0]["text"]
+        self.assertEqual(describe({"preview": raw[:-12], "name": "日报"}, [], owned=False)["summary"], "日报")
+
     def test_multiple_questions_partial_reply_and_duplicate_delivery(self):
         state = InputRequests.from_items([question(count=3), reply(indexes=(1,)), question(count=3)])
         result = state.snapshot(turn_id="current", observed_at=100)

@@ -42,7 +42,7 @@ for(const p of ['shell/index.html']){
   assert.equal((read(p).match(/class="tree-green-fruit" hidden/g)||[]).length,3,'bounded, initially hidden green fruit in '+p);
 }
 const css=read('shell/styles.css');
-assert.match(css,/\.tree-green-fruit\{--fruit-size:10px;[^}]*background:var\(--banana-green-image\)/);
-assert.match(css,/\.tree-fruit\{--fruit-size:16px;/);
-assert.match(css,/\.banana-tree-art\[data-running=true\] :is\(\.tree-harvest,\.tree-growth\)\{animation:harvest-settle var\(--tree-cycle\)/,'live work alone enables synchronized fruit response');
+assert.match(css,/\.tree-green-fruit\{[^}]*background:var\(--banana-green-image\)/);
+assert.match(css,/\.tree-fruit\{background:var\(--banana-image\)/);
+assert.ok(read('shell/orchard.js').includes('tree.querySelectorAll(".tree-growth,.tree-harvest")'),'both fruit groups share the climbing clock');
 console.log('PASS: bounded green/ripe fruit coexist; completion, reading, idle and offline keep fruit and runtime consistent');

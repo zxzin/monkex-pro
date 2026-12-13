@@ -13,14 +13,20 @@
 | 公共连接参照 / Codex / API / 登录 | 通过当前环境或系统代理，对固定公开端点发起小型 HTTPS 请求，记录至响应头返回的耗时，包含解析、连接和握手。Codex 和 API 端点的无凭据 401/405 属于预期响应。此数字衡量公共连接，不能代表模型请求排队或推理时间。 |
 | 官方状态 | 读取 OpenAI 官方状态页，分开展示 Codex、Responses、Conversations 等组件及当前公告。公告是聚合状态，与某个任务是否受影响分别判断。 |
 
-首次运行或「重新测当前节点」启动六轮短测，轮次间隔 3 秒，通常约 20–60 秒完成。切换节点后重新测会清空之前的链路样本；检测到公网出口变化时也会分开统计。相同公网出口下的节点切换需要手动重新测。运行任务存在时约每 60 秒补充一轮，保留最近 15 分钟的内存样本。用量和活动跟随既有任务同步，界面约每 5 秒读取快照。无需额外模型生成请求，也不会消耗重置卡。
+首次检测、15 分钟内没有有效样本或「重新测当前节点」时启动六轮短测，前三轮间隔 1.5 秒，后续间隔 3 秒。只剩一轮或两轮有效样本时，优先补足三轮。切换节点后重新测会清空之前的链路样本；检测到公网出口变化时也会分开统计。相同公网出口下的节点切换需要手动重新测。
+
+自动检测跟随 Codex 任务同步。任务运行时，距上次检测完成约 30 秒补测一轮；OpenAI 公开路径变慢、传输失败，或检测后出现新的当轮连接错误时，短时缩至约 10 秒，最多连续加速三次。恢复正常或触发上限后回到常规间隔，HTTP 403/429 时自动补测间隔为 60 秒。短测期间或打开详情后，每秒读取本地检测快照。任务失败、待回复使用独立提示点，分数、底色和档位只描述连接。空闲、只等用户回复、仅有反重力任务或任务同步失联时暂停自动检测，已发出的这一轮可以结束。手动检测独立可用。检测仅访问下列公开地址，不发起模型生成请求，不消耗重置卡。
+
+手动重测优先于看板周期性的状态读取，旧快照不会覆盖手动结果。展开后可看到自动检测节奏、剩余冷却时间和本次检测是否已启动。明确任务错误由独立提示点标记，入口文字和分数始终对应公开连接质量。详情中带有可打开目标的异常任务可直接返回原对话。
+
+每轮探测完成后，入口响应、实测出口、检测时间和评分样本一起更新。连接分汇总近 15 分钟的样本，Codex、API、登录入口各自的最新样本都需在 180 秒内；任何一项过期即暂停显示分数。最近一轮任一入口的传输失败、HTTP 异常或明显变慢都会进入诊断提示，即便历史平均表现很好。仅当参照和所有已测 OpenAI 入口均无法建立传输时，才提示整体连接不可用。延迟基线只使用近 15 分钟内最近 10 个有效响应；超过这个窗口的休眠或空闲结束后，清空旧基线和连续失败次数。
 
 ## 如何判断
 
 - 近期有活动、公共连接可达：观察到本机事件和公共连接响应；仍可在任务中检查具体进度。
 - 单个任务静默、其他任务有活动：优先回到该任务确认长工具执行、思考、审批或重试情况。
 - 参照可达、OpenAI 传输检测失败：检查通向 OpenAI 的网络／代理路径，切换后再次检测作对比。
-- 两个传输检测均失败：检查当前网络、代理与 DNS，再次检测确认。
+- 参照和所有 OpenAI 入口的传输检测均失败：检查当前网络、代理与 DNS，再次检测确认。
 - HTTP 403、429、重定向或服务错误：连接已经建立，地址返回了限制或错误；详情保留状态码，避免误报断网。
 - 官方公告异常：结合公告涉及的地区、服务和本机活动判断。正常状态页也无法排除个别请求异常。
 
@@ -34,7 +40,7 @@
 
 当前 Codex 历史接口可能给正在继续的回合返回 `interrupted` 标签。兼容规则要求回合 ID 完全一致、缺少结束时间和本轮最终结果，同时观察到有效期内的真实推理、输出或工具启动，才沿用运行状态；工具结束回执不延长这类证明。接口或本地出现明确结束证据后以结束状态为准。后续接口能够可靠提供执行状态时，可移除此兼容规则。
 
-公共评分超过 3 分钟无新样本变为未知；公共检测明细超过 5 分钟标为旧数据。官方读取失败显示未知。单次请求超时为 6 秒，整轮 8 秒后提供超时结果；系统 DNS 若仍未返回，等待原有工作线程结束后恢复检测，避免累积请求。手动连续点击至少间隔 10 秒。
+公共评分超过 3 分钟无新样本变为未知；公共检测明细超过 5 分钟标为旧数据。官方读取失败显示未知。单次请求超时为 6 秒，整轮 8 秒后提供超时结果；系统 DNS 若仍未返回，等待原有工作线程结束后恢复检测，避免累积请求。手动检测返回本次请求是否受理，以及距上次启动满 10 秒还需等待的秒数；正在检测、工作线程尚未结束或处于冷却期时保留现有样本。
 
 ## 数据与边界
 
@@ -57,10 +63,12 @@ Cards show fresh reported usage as `t/min`, or a phase such as Tool call, Tool w
 
 Runtime details require an atomic activity/usage snapshot matching the card's current turn ID. Missing or mismatched identities show Unconfirmed and hide old phases, models, timestamps and rates. Each new turn clears prior activity and establishes a fresh usage baseline: the first report starts measurement, and the second enables its rate. Thread/project rolling usage retains its separate cross-turn 60-second window.
 
-Initial and reset checks take six rounds, three seconds apart. Reset after switching nodes; an observed public exit change also clears old samples. Single background rounds run about every minute while tasks run, retaining fifteen minutes of in-memory samples. Requests send no conversation, account data, cookies or authentication to the fixed public URLs above. These services receive ordinary connection metadata. Public IPs are discarded after creating a process-salted in-memory change fingerprint. The process may take a different proxy/VPN path from Codex.
+Initial checks, resets and expired fifteen-minute windows start six rounds, 1.5 seconds apart for the first three, then three seconds apart. Partial windows with one or two rounds are topped up to three. Reset after switching nodes; an observed public exit change also clears old samples. While Codex tasks run, the feed schedules a new round about 30 seconds after completion. A slow or failed OpenAI path or a new confirmed connection error shortens the interval to about ten seconds for up to three consecutive checks. Recovery or the retry limit restores the normal interval. HTTP 403/429 uses a 60-second interval. During checks or while details are open the panel reads local snapshots every second. Idle, input-only, Antigravity-only and disconnected feeds pause automatic checks after any in-flight round. Manual requests report acceptance and the remaining ten-second cooldown. Requests send no conversation, account data, cookies or authentication to the fixed public URLs above. These services receive ordinary connection metadata. Public IPs are discarded after creating a process-salted in-memory change fingerprint. The process may take a different proxy/VPN path from Codex.
 
 One compact observed-exit row sits below the score, using the existing trace request's country code. Unavailable VPN connection and selected-node names have been removed. No OS VPN queries, third-party client integration, new external requests, client configuration reads, credentials, network changes or model calls are added. Exit labels stay in memory, clear on reset or failed observation, and hide after five minutes. The public probe's exit may differ from Codex's actual path.
 
 Reference: [Cloudflare trace edge identification](https://developers.cloudflare.com/support/troubleshooting/general-troubleshooting/geographic-traffic-routing/). Country labels describe the trace result, with no claim about the physical location of the selected VPN server.
+
+Each completed round publishes probes, exit, check time and scoring samples together. The rolling 15-minute score requires a sample no older than 180 seconds for each of Codex, API and sign-in. The latest round flags slow, unexpected or failed responses on any of these routes independently of the rolling score. A general transport failure requires both the reference and all observed OpenAI routes to be unreachable. Baselines use the last ten valid responses within that window; sleep or idle gaps of 15 minutes clear the previous baseline and failure streak.
 
 Public HTTPS delay includes connection setup. A response over 2.5 seconds, or over three times a baseline of at least three successes and over one second, is flagged for inspection. HTTP errors show their status codes separately from transport failures. Official aggregate incidents and local activity remain separate evidence. No diagnostic action generates model output, redeems resets, stops tasks or changes proxy settings.

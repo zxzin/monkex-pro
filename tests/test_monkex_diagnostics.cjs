@@ -53,7 +53,7 @@ const operational=(level,showAlert,label)=>{
   assert.equal($('runtimeHealth').dataset.level,level);assert.equal($('runtimeHealthToggle').dataset.level,level);
   assert.equal($('healthRuntimeAlert').hidden,!showAlert,'task concerns retain a separate visible marker');
   assert.equal($('healthRuntimeAlert').dataset.level,level);
-  assert.ok($('runtimeHealthToggle').attributes['aria-label'].includes('Codex 健康度 · '+$('healthSummary').textContent),'the accessible name independently includes the runtime state');
+  assert.ok($('runtimeHealthToggle').attributes['aria-label'].includes('Codex 任务 · '+$('healthSummary').textContent),'the accessible name independently includes the runtime state');
   if(label)assert.match($('healthSummary').textContent,label);
 };
 render();
@@ -68,6 +68,40 @@ assert.match($('healthGeneralNetwork').textContent,/可达 · 41 ms/);assert.mat
 state.diagnostics.activity.output_tokens_per_min=0;render();assert.equal($('healthOutputRate').textContent,'0','measured zero remains zero');
 state.diagnostics.activity.output_tokens_per_min=null;render();assert.equal($('healthOutputRate').textContent,'—','unknown output remains unknown');connectionScore(86);operational('notice',true);
 state.diagnostics={...fixture(),data_state:'stale'};render();assert.equal($('healthTotalRate').textContent,'—');connectionScore(86);operational('unknown',true);
+// A failed diagnostics fetch invalidates the whole snapshot. A stale task
+// feed alone leaves current public measurements usable.
+state.threads=[{id:'quiet-id'}];
+state.diagnostics=fixture();
+state.diagnostics.tasks[1].id='quiet-id';
+Object.assign(state.diagnostics.network,{schedule:'recovery',interval_seconds:20,checking:true,blocked:true});
+render();
+assert.equal($('healthIssue').dataset.target,'quiet-id');
+assert.equal($('healthSchedule').hidden,false);
+assert.equal($('healthCheckButton').disabled,true);
+state.diagnostics.data_state='stale';render();
+connectionScore(86);assert.match($('healthGeneralNetwork').textContent,/41 ms/);
+assert.equal($('healthIssue').hidden,true);assert.equal($('healthIssue').dataset.target,'');
+assert.doesNotMatch($('healthTaskList').textContent,/Quiet task|工具活动/);
+state.diagnostics.data_state='current';
+for(const failure of ['offline','expired']){
+  state.diagnosticsFailed=failure==='offline';
+  state.healthRetryAt=Date.now()+9000;
+  context.renderDiagnostics(failure==='offline'?now:now+31);
+  connectionScore(null);operational('unknown',true);
+  assert.equal($('healthCheckButton').disabled,false);
+  assert.equal($('healthCheckButton').attributes['aria-busy'],'false');
+  assert.equal($('runtimeHealthToggle').dataset.checking,'false');
+  assert.equal($('healthSchedule').hidden,true);
+  assert.doesNotMatch($('healthGeneralNetwork').textContent,/41 ms|可达/);
+  assert.doesNotMatch($('healthOfficial').textContent,/暂无已知异常/);
+  assert.doesNotMatch($('healthCheckTime').textContent,/检查于|超时/);
+  assert.doesNotMatch($('healthScoreProgress').textContent,/6\/6|18 次/);
+  assert.equal($('healthIssue').hidden,true);
+  assert.doesNotMatch($('healthTaskList').textContent,/Quiet task/);
+}
+state.healthRetryAt=0;
+render();connectionScore(86);assert.equal($('healthIssue').dataset.target,'quiet-id');
+assert.equal($('healthCheckButton').disabled,true);
 for(const overrides of [{observed_at:now-31},{observed_at:now+31},{observed_at:null}]){
   state.diagnostics={...fixture(),...overrides};render();connectionScore(null);assert.equal($('healthTotalRate').textContent,'—');operational('unknown',true);
 }
@@ -102,6 +136,28 @@ state.diagnostics=fixture();state.diagnostics.score={...state.diagnostics.score,
 connectionScore(100);tierReading(100);operational('warning',true,/异常/);assert.match($('healthScoreReason').textContent,/^官方报告 Codex 服务中断。.*模型排队、思考和工具执行/s,'official trouble appears before the high-score interpretation');assert.match($('healthOfficial').textContent,/异常/);assert.equal($('healthOfficialComponents').textContent,'Codex · 服务中断');
 state.diagnostics=null;render();connectionScore(null);tierReading(null,'同步中');operational('unknown',true,/待同步|待确认|未知/);assert.equal($('healthCheckButton').disabled,false);
 assert.ok(resizes>0);
+{
+  const ui={state:{},$,refreshDiagnostics(){},renderDiagnostics(){},setQuotaResetExpanded(){},syncBoardSize(){}};
+  vm.createContext(ui);
+  for(const [start,end]of [['function setHealthExpanded(','function renderQuotaDetails('],['function positionHealthPopover(','function syncBoardSize(']]){
+    vm.runInContext(source.slice(source.indexOf(start),source.indexOf(end)),ui);
+  }
+  const panel=$('runtimeHealth'),body=$('runtimeHealthBody');
+  body.scrollTop=145;
+  ui.setHealthExpanded(true);
+  assert.equal(body.scrollTop,0,'a reopened popover starts at the current summary');
+  $('appShell').getBoundingClientRect=()=>({top:0,left:0,width:344,height:300});
+  $('runtimeHealthToggle').getBoundingClientRect=()=>({left:180,bottom:42,width:64});
+  Object.assign(panel,{offsetHeight:228,offsetWidth:280,style:{setProperty(){}}});
+  Object.assign(body,{offsetHeight:160,style:{},scrollTop:84});
+  ui.positionHealthPopover();
+  const before=parseFloat(body.style.maxHeight);
+  assert.ok(before>100&&before+68+parseFloat(panel.style.top)<=300,'summary and fixed footer fit the empty board');
+  panel.offsetHeight+=16;
+  ui.positionHealthPopover();
+  assert.equal(parseFloat(body.style.maxHeight),before-16,'a wrapped footer reduces the scroll area by its actual extra height');
+  assert.equal(body.scrollTop,84,'ordinary remeasurement preserves the current reading position');
+}
 const html=fs.readFileSync(path.join(root,'shell/index.html'),'utf8');
 assert.match(html,/<section id="runtimeHealth"[^>]*\bhidden(?:\s|>)/,'health details begin hidden');
 const healthToggle=html.match(/<button\b[^>]*id="runtimeHealthToggle"[^>]*>/)?.[0];
@@ -183,7 +239,8 @@ assert.match(html,/id="healthRuntimeAlert"/,'runtime concerns retain their own m
 assert.ok(html.indexOf('id="healthBadgeValue"')<html.indexOf('</header>'));assert.ok(html.indexOf('id="healthScoreValue"')>html.indexOf('id="runtimeHealth"'),'the detailed score retains its full scale inside health details');
 assert.ok(html.indexOf('id="runtimeHealthToggle"')<html.indexOf('</header>'),'health badge belongs beside the quota in the top bar');
 assert.ok(html.indexOf('id="quotaDetails"')<html.indexOf('id="runtimeHealth"')&&html.indexOf('id="runtimeHealth"')<html.indexOf('id="feedView"'));
-assert.ok(source.indexOf('refreshDiagnostics();\n  state.diagnosticsTimer')<source.indexOf('  await refresh();'),'diagnostics start independently of task sync');
+const boot=source.slice(source.indexOf('async function init()'));
+assert.ok(boot.indexOf('refreshDiagnostics();')>=0&&boot.indexOf('refreshDiagnostics();')<boot.indexOf('  await refresh();'),'diagnostics start independently of task sync');
 const healthSource=source.slice(source.indexOf('function healthAge('),source.indexOf('function activityTime('));
 assert.doesNotMatch(healthSource,/innerHTML|selectThread|navigate\(|ack|readPlay/,'health monitoring stays read-only toward tasks');
 const englishSource=fs.readFileSync(path.join(root,'shell/en/app.js'),'utf8'),englishElements=new Map(),english$=id=>{if(!englishElements.has(id))englishElements.set(id,new Element());return englishElements.get(id);};

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 from copy import deepcopy
+from dataclasses import dataclass
 import json
 import hashlib
 import ipaddress
@@ -23,7 +24,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener, getproxies
 
 
-from .health_score import score_runtime_health
+from .health_score import FRESH_SECONDS, WINDOW_SECONDS, score_runtime_health
 from .input_requests import pending_input
 
 PROBES = {"general": "https://www.microsoft.com/favicon.ico",
@@ -34,7 +35,11 @@ EXPECTED_STATUS = {"general": {200, 204}, "codex": {401, 405}, "api": {401}, "au
 STATUS_URL = "https://status.openai.com/api/v2/summary.json"
 TRACE_URL = "https://chatgpt.com/cdn-cgi/trace"
 _ROUTE_SALT = os.urandom(32)
-CHECK_INTERVAL = 60
+CHECK_INTERVAL = 30
+RECOVERY_INTERVAL = 10
+RESTRICTED_INTERVAL = 60
+MAX_RECOVERY_CHECKS = 3
+MANUAL_COOLDOWN = 10
 CHECK_TTL = 300
 QUIET_SECONDS = 180
 REQUEST_TIMEOUT = 6
@@ -154,6 +159,18 @@ def parse_official(body, now):
     return result
 
 
+@dataclass(frozen=True)
+class ConnectionSnapshot:
+    """One coherent read of the last published route, probes and scoring window."""
+    at: float
+    network: dict
+    official: dict
+    history: tuple
+
+    def score(self, runtime):
+        return score_runtime_health(self.history, now=self.at, runtime=runtime, official=self.official)
+
+
 class ConnectionMonitor:
     def __init__(self, *, clock=time.time, request=public_request):
         self.clock, self.request = clock, request
@@ -162,6 +179,9 @@ class ConnectionMonitor:
         self._closed = False
         self._started_at = None
         self._checked_at = None
+        self._active = False
+        self._connection_error_at = None
+        self._recovery_checks = 0
         self._checks = []
         self._pending_workers = []
         self._history = deque(maxlen=300)
@@ -184,46 +204,105 @@ class ConnectionMonitor:
         with self._lock:
             self._closed = True
 
+    def update_tasks(self, cards):
+        """Use the Codex feed as the scheduler tick. Idle feeds send no probes."""
+        now = self.clock()
+        active = False
+        error_at = None
+        for card in cards:
+            if card.get("provider", "codex") != "codex" or card.get("sync_pending"):
+                continue
+            if card.get("status") == "running" and not pending_input(card, now):
+                active = True
+            elif card.get("status") == "failed":
+                issue = _recent_runtime_issue(card, card.get("runtime") or {}, now)
+                if issue and issue["code"] == "http_connection_failed":
+                    error_at = max(error_at or 0, issue["at"])
+        with self._lock:
+            self._active, self._connection_error_at = active, error_at
+        return self.request_check() if active else False
+
+    def _schedule(self, now):
+        if not self._active:
+            return "idle", 0
+        # Only accelerate on a new connection failure or a recent slow/failed
+        # path. Rate limits, unrelated task failures and tool waits get no burst.
+        issue_at = self._connection_error_at
+        recent_issue = (issue_at is not None and 0 <= now - issue_at <= CHECK_INTERVAL
+                        and issue_at > (self._checked_at or 0))
+        recent_path = self._checked_at is not None and 0 <= now - self._checked_at <= FRESH_SECONDS
+        restricted = any(c.get("http_status") in {403, 429} for c in self._checks)
+        if restricted:
+            return "active", RESTRICTED_INTERVAL
+        if (self._recovery_checks < MAX_RECOVERY_CHECKS
+                and (recent_issue or (recent_path and self._path_unstable()))):
+            return "recovery", RECOVERY_INTERVAL
+        return "active", CHECK_INTERVAL
+
+    def _path_unstable(self):
+        return any(c["id"] != "general" and c["state"] not in {"reachable", "http_error"}
+                   for c in self._checks)
+
+    def _retry_after(self, now):
+        if self._started_at is None or self._started_at > now:
+            return 0
+        return max(0, math.ceil(MANUAL_COOLDOWN - (now - self._started_at)))
+
     def request_check(self, *, force=False, reset=False):
         now = self.clock()
         with self._lock:
-            cooldown = 10 if force else CHECK_INTERVAL
             self._pending_workers = [worker for worker in self._pending_workers if worker.is_alive()]
-            if self._closed or self._checking or self._pending_workers or (self._started_at is not None and now-self._started_at < cooldown):
+            if self._closed or self._checking or self._pending_workers or self._retry_after(now):
+                return False
+            schedule, interval = self._schedule(now)
+            if not force and (not interval or (self._checked_at is not None and 0 <= now - self._checked_at < interval)):
                 return False
             if reset:
                 self._reset_samples(now)
-            rounds = 6 if reset or not self._history else 1
+                self._recovery_checks = 0
+            if not force and schedule == "recovery":
+                self._recovery_checks += 1
+            # History survives sleep. Count only independent rounds that will
+            # still be in the score window after the next request completes.
+            valid = {row["round_id"] for row in self._history
+                     if now - WINDOW_SECONDS + CYCLE_TIMEOUT < row["at"] <= now}
+            rounds = 6 if not valid else max(1, 3 - len(valid))
             self._rounds_completed, self._rounds_planned = 0, rounds
             self._checking, self._started_at = True, now
-        threading.Thread(target=self._run, args=(rounds,), name="monkex-public-connection", daemon=True).start()
+        threading.Thread(target=self._run, args=(rounds,), kwargs={"automatic": not force},
+                         name="monkex-public-connection", daemon=True).start()
         return True
 
-    def _reset_samples(self, now):
+    def _clear_window(self):
         self._history.clear()
-        self._samples = {key: deque(maxlen=10) for key in PROBES}
+        for samples in self._samples.values():
+            samples.clear()
         self._failures = {key: 0 for key in PROBES}
+
+    def _reset_samples(self, now):
+        self._clear_window()
         self._checks, self._checked_at = [], None
+        self._route_fingerprint = None
         self._exit = _empty_exit()
         self._route_generation += 1
         self._node_changed_at = now
 
-    def _run(self, rounds=1):
+    def _run(self, rounds=1, *, automatic=False):
         try:
             for index in range(rounds):
-                if self._stop.is_set():
-                    break
-                self._round(include_official=index == 0)
                 with self._lock:
-                    self._rounds_completed = index + 1
+                    if self._stop.is_set() or (automatic and not self._active):
+                        break
+                self._round(include_official=index == 0, completed=index + 1)
+                with self._lock:
                     blocked = any(worker.is_alive() for worker in self._pending_workers)
-                if blocked or (index < rounds-1 and self._stop.wait(3)):
+                if blocked or (index < rounds-1 and self._stop.wait(1.5 if index < 2 else 3)):
                     break
         finally:
             with self._lock:
                 self._checking = False
 
-    def _round(self, *, include_official=True):
+    def _round(self, *, include_official=True, completed=1):
         results = {}
         result_lock = threading.Lock()
         def probe(key, url):
@@ -238,86 +317,96 @@ class ConnectionMonitor:
             destinations["official"] = STATUS_URL
         workers = [threading.Thread(target=probe, args=(key, url), daemon=True)
                    for key, url in destinations.items()]
-        try:
-            # Proxy addresses can contain credentials: persist only presence.
-            proxy_present = any(getproxies().get(key) for key in ("http", "https", "all"))
-            for worker in workers:
-                worker.start()
-            # DNS resolution may outlive socket timeouts. Publish a timeout
-            # after eight seconds and retain live worker identities to prevent
-            # repeated checks from accumulating threads while the OS resolves.
-            deadline = time.monotonic() + CYCLE_TIMEOUT
-            for worker in workers:
-                worker.join(max(0, deadline-time.monotonic()))
-            with result_lock:
-                collected = dict(results)
-            with self._lock:
-                self._pending_workers = [worker for worker in workers if worker.is_alive()]
-            now = self.clock()
-            trace = collected.get("trace") or {}
-            fingerprint = trace.get("route_fingerprint")
-            exit_info = _empty_exit(checked_at=now)
-            if fingerprint:
-                exit_info.update(state="observed",
-                                 country_code=trace.get("country_code"), edge_code=trace.get("edge_code"))
-            with self._lock:
-                if fingerprint and self._route_fingerprint and fingerprint != self._route_fingerprint:
-                    self._reset_samples(now)
-                if fingerprint:
-                    self._route_fingerprint = fingerprint
-                self._round_id += 1
-                round_id = self._round_id
-            checks = []
-            for key in PROBES:
-                item = dict(collected.get(key) or {"state": "timeout", "latency_ms": None, "http_status": None})
-                transport_ok = item["state"] in {"reachable", "http_error"}
-                expected = transport_ok and item.get("http_status") in EXPECTED_STATUS[key]
-                if expected:
-                    item["state"] = "reachable"
-                elif transport_ok:
-                    item["state"] = "http_error"
-                samples = self._samples[key]
-                baseline = statistics.median(samples) if len(samples) >= 3 else None
-                latency = item.get("latency_ms")
-                if item["state"] == "reachable" and _number(latency):
-                    slow = latency > 2500 or (baseline is not None and latency > max(1000, baseline * 3))
-                    item["state"] = "slow" if slow else "reachable"
-                    samples.append(latency)
-                    self._failures[key] = 0
-                else:
-                    self._failures[key] += 1
-                item.update(id=key, failure_streak=self._failures[key], baseline_ms=baseline,
-                            median_ms=statistics.median(samples) if samples else None, sample_count=len(samples))
-                checks.append(item)
-                if key != "general":
-                    with self._lock:
-                        self._history.append({"at": now, "round_id": round_id, "target": key,
-                                              "state": item["state"], "latency_ms": latency,
-                                              "http_status": item.get("http_status"),
-                                              "transport_ok": transport_ok, "expected_response": expected})
+        # Proxy addresses can contain credentials: persist only presence.
+        proxy_present = any(value for key, value in getproxies().items() if key in {"http", "https", "all"})
+        for worker in workers:
+            worker.start()
+        # DNS resolution may outlive socket timeouts. Publish a timeout
+        # after eight seconds and retain live worker identities to prevent
+        # repeated checks from accumulating threads while the OS resolves.
+        deadline = time.monotonic() + CYCLE_TIMEOUT
+        for worker in workers:
+            worker.join(max(0, deadline-time.monotonic()))
+        with result_lock:
+            collected = dict(results)
+        now = self.clock()
+        trace = collected.get("trace") or {}
+        fingerprint = trace.get("route_fingerprint")
+        exit_info = _empty_exit(checked_at=now)
+        if fingerprint:
+            exit_info.update(state="observed",
+                             country_code=trace.get("country_code"), edge_code=trace.get("edge_code"))
+        if include_official:
             official_response = collected.get("official") or {"state": "timeout"}
             official = parse_official(official_response.get("body"), now)
             if official_response["state"] != "reachable":
                 official["error"] = official_response["state"]
-            with self._lock:
-                if not self._closed:
-                    self._checks, self._checked_at = checks, now
-                    self._exit = exit_info
-                    if include_official:
-                        self._official = official
-                    self._route = "system_proxy" if proxy_present else "direct_or_tunnel"
-        finally:
-            pass
-
-    def snapshot(self):
-        now = self.clock()
+        # Only publish complete rounds. Request I/O, timeouts and response
+        # parsing above never hold the lock used by the diagnostics reader.
         with self._lock:
+            self._pending_workers = [worker for worker in workers if worker.is_alive()]
+            if self._closed:
+                return
+            if fingerprint and self._route_fingerprint and fingerprint != self._route_fingerprint:
+                self._reset_samples(now)
+            if fingerprint:
+                self._route_fingerprint = fingerprint
+            if self._checked_at is not None and not 0 <= now - self._checked_at < WINDOW_SECONDS:
+                # Fresh baseline on wake or a clock rollback. A future
+                # timestamp must never become valid as the clock catches up.
+                self._clear_window()
+            self._round_id += 1
+            self._checks = [self._record_check(key, collected.get(key), now) for key in PROBES]
+            self._checked_at = now
+            self._rounds_completed = completed
+            if not self._path_unstable():
+                self._recovery_checks = 0
+            self._exit = exit_info
+            if include_official:
+                self._official = official
+            self._route = "system_proxy" if proxy_present else "direct_or_tunnel"
+
+    def _record_check(self, key, result, now):
+        item = dict(result or {"state": "timeout", "latency_ms": None, "http_status": None})
+        transport_ok = item["state"] in {"reachable", "http_error"}
+        expected = transport_ok and item.get("http_status") in EXPECTED_STATUS[key]
+        if transport_ok:
+            item["state"] = "reachable" if expected else "http_error"
+        samples = self._samples[key]
+        while samples and now - samples[0][0] >= WINDOW_SECONDS:
+            samples.popleft()
+        baseline = statistics.median(value for _, value in samples) if len(samples) >= 3 else None
+        latency = item.get("latency_ms")
+        if expected and _number(latency):
+            slow = latency > 2500 or (baseline is not None and latency > max(1000, baseline * 3))
+            item["state"] = "slow" if slow else "reachable"
+            samples.append((now, latency))
+            self._failures[key] = 0
+        else:
+            self._failures[key] += 1
+        item.update(id=key, failure_streak=self._failures[key], baseline_ms=baseline,
+                    median_ms=statistics.median(value for _, value in samples) if samples else None,
+                    sample_count=len(samples))
+        if key != "general":
+            self._history.append({"at": now, "round_id": self._round_id, "target": key,
+                                  "state": item["state"], "latency_ms": latency,
+                                  "http_status": item.get("http_status"),
+                                  "transport_ok": transport_ok, "expected_response": expected})
+        return item
+
+    def capture(self) -> ConnectionSnapshot:
+        with self._lock:
+            now = self.clock()
+            history = tuple(self._history)
             age = _age(self._checked_at, now)
             stale = age is None or age > CHECK_TTL
             exit_info = deepcopy(self._exit)
             if stale and self._checked_at is not None:
                 exit_info = _empty_exit("stale", exit_info["checked_at"])
+            schedule, interval = self._schedule(now)
             network = {"checking": self._checking, "checked_at": self._checked_at,
+                       "schedule": schedule, "interval_seconds": interval,
+                       "retry_after_seconds": self._retry_after(now), "check_accepted": None,
                        "blocked": any(worker.is_alive() for worker in self._pending_workers),
                        "route_generation": self._route_generation, "node_changed_at": self._node_changed_at,
                        "exit_observed": exit_info["state"] == "observed" and not stale,
@@ -328,12 +417,17 @@ class ConnectionMonitor:
             official = deepcopy(self._official)
         official_age = _age(official.get("checked_at"), now)
         official["stale"] = official_age is None or official_age > CHECK_TTL
-        return network, official
+        return ConnectionSnapshot(now, network, official, history)
+
+    def snapshot(self):
+        """Preserve the two-value probe snapshot API for standalone callers."""
+        result = self.capture()
+        return result.network, result.official
 
     def score(self, runtime, official):
-        with self._lock:
-            history = list(self._history)
-        return score_runtime_health(history, now=self.clock(), runtime=runtime, official=official)
+        """Standalone score with caller-supplied official status."""
+        snapshot = self.capture()
+        return score_runtime_health(snapshot.history, now=snapshot.at, runtime=runtime, official=official)
 
 
 def _recent_runtime_issue(card, evidence, now):
@@ -430,6 +524,30 @@ def _token_signal(*, fresh, total, pending_tools, phase, report_age, activity_ag
     return "report_idle"
 
 
+def _path_assessment(network):
+    """Assess the latest round independently of the rolling connection score."""
+    if network.get("stale"):
+        return None
+    checks = {c["id"]: c.get("state") for c in network.get("checks", [])}
+    general = checks.get("general")
+    services = {checks.get("codex", checks.get("openai")), checks.get("api"), checks.get("auth")}
+    services.discard(None)
+    if not general or not services:
+        return None
+    reachable = {"reachable", "slow", "http_error"}
+    if general not in reachable and services.isdisjoint(reachable):
+        return "network_unavailable"
+    if services - reachable:
+        return "openai_path"
+    if general not in reachable:
+        return "reference_path"
+    if "http_error" in services or general == "http_error":
+        return "endpoint_response"
+    if "slow" in services or general == "slow":
+        return "connection_slow"
+    return None
+
+
 def runtime_diagnostics(cards, *, feed_at, connected, observer=None, now=None, network=None, official=None):
     now = time.time() if now is None else now
     age = _age(feed_at, now)
@@ -503,21 +621,9 @@ def runtime_diagnostics(cards, *, feed_at, connected, observer=None, now=None, n
     codes = []
     if not fresh:
         codes.append("sync_unavailable")
-    if not network.get("stale"):
-        checks = {c["id"]: c for c in network.get("checks", [])}
-        general, openai = checks.get("general", {}), checks.get("codex", checks.get("openai", {}))
-        good = {"reachable", "slow", "http_error"}
-        if general.get("state") and openai.get("state"):
-            if general["state"] not in good and openai["state"] not in good:
-                codes.append("network_unavailable")
-            elif openai["state"] not in good:
-                codes.append("openai_path")
-            elif general["state"] not in good:
-                codes.append("reference_path")
-            elif "http_error" in {general["state"], openai["state"]}:
-                codes.append("endpoint_response")
-            elif "slow" in {general["state"], openai["state"]}:
-                codes.append("connection_slow")
+    path_issue = _path_assessment(network)
+    if path_issue:
+        codes.append(path_issue)
     if not official.get("stale") and (official.get("state") == "degraded" or official.get("incidents")):
         codes.append("service_notice")
     if fresh:

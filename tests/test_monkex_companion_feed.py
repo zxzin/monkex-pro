@@ -69,11 +69,12 @@ class CompanionTest(unittest.TestCase):
 
     def test_permission_revocation_and_quota_failure_are_independent(self):
         self.feed.collect("quota")
-        self.tasks.return_value = {"state": "permission_required", "threads": []}
+        self.tasks.return_value = {"state": "permission_required", "code": "permission_required", "threads": []}
         self.feed.collect("tasks")
         self.assertEqual(self.feed.snapshot()["threads"], [])
         self.assertEqual(self.feed.snapshot()["quota"]["state"], "fresh")
         self.assertFalse(self.feed.open(AG)["ok"])
+        self.assertEqual(self.feed.open(AG)["code"], "permission_required")
         self.quota.side_effect = OSError()
         self.feed.collect("quota")
         self.assertEqual(self.feed.snapshot()["quota"]["groups"], [])
@@ -173,6 +174,16 @@ class CompanionTest(unittest.TestCase):
                 self.assertEqual(denied.exception.code, 403)
                 denied.exception.close()
                 self.assertEqual(post("/api/antigravity/refresh", headers), {"ok": True})
+                with patch("scripts.work_twin_shell.sys.platform", "darwin"), patch("scripts.work_twin_shell.subprocess.run") as launch:
+                    with self.assertRaises(HTTPError) as denied:
+                        post("/api/antigravity/accessibility", {**headers, "Origin": "https://outside.invalid"})
+                    self.assertEqual(denied.exception.code, 403)
+                    denied.exception.close()
+                    launch.assert_not_called()
+                    launch.return_value.returncode = 0
+                    self.assertTrue(post("/api/antigravity/accessibility", headers)["ok"])
+                    self.assertEqual(launch.call_args.args[0], [
+                        "/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
                 self.assertTrue(post("/api/threads/ag%3A" + ID + "/open", headers)["ok"])
                 self.opener.assert_called_once_with(ID)
                 self.client.request.assert_not_called()

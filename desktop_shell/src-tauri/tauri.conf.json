@@ -12,11 +12,11 @@
       "signingIdentity": "-"
     },
     "icon": [
-      "icons/monkex-giant-banana-v2/icon.icns",
-      "icons/monkex-giant-banana-v2/icon.ico",
-      "icons/monkex-giant-banana-v2/32x32.png",
-      "icons/monkex-giant-banana-v2/128x128.png",
-      "icons/monkex-giant-banana-v2/128x128@2x.png"
+      "icons/monkex-blue-cap/icon.icns",
+      "icons/monkex-blue-cap/icon.ico",
+      "icons/monkex-blue-cap/32x32.png",
+      "icons/monkex-blue-cap/128x128.png",
+      "icons/monkex-blue-cap/128x128@2x.png"
     ]
   },
   "app": {

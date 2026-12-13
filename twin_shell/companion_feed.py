@@ -155,7 +155,10 @@ class AntigravityFeed:
         original = raw_id(identifier)
         with self._lock:
             present = any(card["id"] == identifier for card in self._data["threads"])
+            code = self._data.get("code")
         if not original or not present:
-            return {"ok": False, "error": "对话已变更，请刷新反重力列表。"}
+            from .antigravity_tasks import ERRORS
+            reason = "invalid_target" if not original else code if code in ERRORS else "target_unavailable"
+            return {"ok": False, "code": reason, "error": ERRORS[reason]}
         # The provider independently revalidates the real desktop target before returning success.
         return self._opener(original)

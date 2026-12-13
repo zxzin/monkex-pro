@@ -6,6 +6,8 @@ const source=fs.readFileSync(process.env.MONKEX_APP_JS||require('node:path').joi
 class Element {
   constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.scrollTop=12;this.style={setProperty(){}};}
   append(...children){this.children.push(...children);}
+  contains(){return false;}
+  querySelector(){return null;}
   replaceChildren(...children){this.children=children;}
   get firstElementChild(){return this.children[0];}
   querySelectorAll(){return this.children.filter(c=>c.dataset.threadId);}
@@ -37,8 +39,12 @@ state.filter='all';
 ctx.renderList(true);
 state.threads.find(t=>t.id==='b').status='interrupted';
 ctx.renderList();
-assert.equal(list.children.find(t=>t.dataset.threadId==='b').dataset.status,'read','non-running badge follows its read receipt');
-for(const status of ['waiting_user','result_ready','completed','failed','interrupted','unknown']){
+assert.equal(list.children.find(t=>t.dataset.threadId==='b').dataset.status,'interrupted');
+for(const unread of [true,false]){
+  assert.equal(ctx.shortStatus({status:'failed',unread}),'失败');
+  assert.equal(ctx.shortStatus({status:'interrupted',unread}),'已停止');
+}
+for(const status of ['waiting_user','result_ready','completed','unknown']){
   assert.equal(ctx.shortStatus({status,unread:true}),'已完成');
   assert.equal(ctx.shortStatus({status,unread:false}),'已读');
 }
@@ -89,8 +95,7 @@ assert.ok(!html.includes('suggestionSection')&&!source.includes('suggestion'),'r
 assert.ok(!html.includes('id="messageInput"')&&!html.includes('id="detailView"'),'reading and replies live in Codex');
 assert.ok(summaryRow.title.includes('点击在 Codex 中打开'),'rows announce their direct navigation');
 assert.ok(!html.includes('编辑上面的建议'),'composer copy refers only to user input');
-// Exercise sorting and rendering together: hover/focus must not freeze a
-// completed unread result behind running rows when the membership is unchanged.
+// Update the badge immediately, and defer moves under a pointer or keyboard focus.
 vm.runInContext(source.slice(source.indexOf('function boardSets('),source.indexOf('function renderList(')),ctx);
 state.filter='board';state.listBusy=false;state.connected=true;
 const now=Date.now()/1000;
@@ -99,9 +104,11 @@ ctx.renderList(true);
 state.listBusy=true;
 Object.assign(state.threads[2],{status:'result_ready',unread:true,updated_at:now+1});
 ctx.renderList();
-assert.deepEqual(taskRows().map(row=>row.dataset.threadId),['c','a','b'],
-  'new unread completion rises immediately even while hovered or focused');
-assert.equal(state.queuedRender,false,'priority transitions are applied immediately');
+assert.deepEqual(taskRows().map(row=>row.dataset.threadId),['a','b','c']);
+assert.equal(taskRows()[2].dataset.status,'unread');
+assert.equal(state.queuedRender,true);
+state.listBusy=false;ctx.renderList();
+assert.deepEqual(taskRows().map(row=>row.dataset.threadId),['c','a','b']);
 state.filter='board';ctx.renderList(true);
 Object.assign(state.threads[1],{status:'result_ready',unread:true,updated_at:now+2});
 ctx.renderList();

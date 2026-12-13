@@ -1,14 +1,16 @@
-# Monkex · Codex × Antigravity Desktop Board
+<img src="desktop_shell/src-tauri/icons/monkex-blue-cap/128x128.png" width="80" alt="Monkex Pro">
+
+# Monkex Pro · Codex × Antigravity Desktop Board
 
 Keep running tasks, unread results and quota in view—right on your desktop.
 
-[中文](README.md) · [Downloads](#download-and-install) · [Install with Codex](#copy-this-prompt-to-codex) · [Interactive HTML handbook](https://github.com/zxzin/Monkex/raw/refs/heads/main/docs/guide.en.html)
+[中文](README.md) · [Download Pro source ZIP](https://github.com/zxzin/monkex-pro/archive/refs/heads/main.zip) · [Build instructions](#build-current-source) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/zxzin/monkex-pro/issues)
 
 **Built for people who use both Codex and Antigravity.** On macOS, one desktop banana tree tracks tasks and quota from both clients, or either client separately. Windows x64 supports Codex only. Monkex is an independent project.
 
 **Dual-client edition · `main` source (macOS):** use the source button below the Monkex name to switch between both clients, Codex, or Antigravity. Codex task cards have purple outlines, and Antigravity task cards have blue outlines; the yellow/green fills and bananas convey task state. The combined quota ledger has Codex, Gemini and Claude/GPT rows and weekly / 5-hour columns. Each reading shows its reset time alongside the percentage. The board fits the current task list up to the available display height, then keeps the list scrollable. Purple identifies Codex and blue identifies Antigravity; the Codex 5-hour cell shows a dash because this preview does not provide that window. In Codex-only view, the weekly percentage sits between the health monkey and refresh coin. Select it for reset times; the row below shows the credit balance, reset-card expiry and count. Antigravity-only view keeps its compact model strip. With Google's Antigravity CLI installed and signed in, quota updates continue after you close Settings. Click a task to resume it; Antigravity navigation requires macOS Accessibility permission. See the [dual-board notes](docs/DUAL_BOARD.md). The public preview installer predates this feature.
 
-> **Version note:** Current `main` contains the December 9, 2026 [dual-client source update](CHANGELOG.md#source-update--2026-12-09). The public **v0.1.2 Preview** installer (September 9, 2026) predates the dual board, subagent badges, updated Frequent/Recent opens, and subsequent UI and compatibility fixes. Build current source for these features. [Compare versions before installing](#download-and-install). Public release checked December 9, 2026. The gallery demonstrates the earlier core interactions; current source defines the updated layout.
+> **Monkex Pro · December 13, 2026** — Customize the monkey’s hat and color, watch it climb when tasks run, search conversations and jump back. Connection scores and task alerts are separate. [Build Pro from source](#build-current-source); the app name remains Monkex. The gallery and v0.1.2 installers below refer to the original Monkex.
 
 ## A small tree, a useful glance
 
@@ -91,14 +93,14 @@ Results opened from Monkex stay read across polling and restarts. New results wi
 
 The separate **Monkex WorkBuddy** build reads local tasks, native unread flags, frequent runs and structured input reminders. It shares the desktop tree and compact board while keeping the Codex installation intact. Quota fields and network scores follow provider-specific evidence. This is a local macOS preview; public installers remain unchanged. See the [usage, build and support boundaries](docs/WORKBUDDY.md).
 
-Current source also includes **Codex Health**, a compact unfilled line-art monkey left of the weekly quota. Its aligned face, numeric score and tier text show public-connection quality out of 100; a separate dot flags waiting, quiet tasks, pending sync or a recent explicit error. The five expressions follow the connection bands, with a neutral face and dash when the score is unknown. Its anchored popover shows actual task evidence, connection samples and official notices; a high public score preserves task warnings. Sampling and scoring rules remain unchanged. Reset the test after changing VPN nodes, or use the same flow on a direct connection. Cards show fresh reported Token usage or a phase such as Tool call / Awaiting response. Previously running cards stay visible as Pending sync during transient observation failures. [How monitoring works](docs/RUNTIME_HEALTH.md) · [Score formula](docs/HEALTH_SCORE.md)
+Current source also includes **Codex Health**, a compact unfilled line-art monkey left of the weekly quota. Its aligned face, numeric score and tier text show public-connection quality out of 100; a separate dot flags waiting, quiet tasks, pending sync or a recent explicit error. The five expressions follow the connection bands, with a neutral face and dash when the score is unknown. Its anchored popover shows actual task evidence, connection samples and official notices; a high public score preserves task warnings. During Codex tasks, routine checks run roughly every 30 seconds and can briefly accelerate to 10 seconds. Reset the test after changing VPN nodes, or use the same flow on a direct connection. Cards show fresh reported Token usage or a phase such as Tool call / Awaiting response. Previously running cards stay visible as Pending sync during transient observation failures. [How monitoring works](docs/RUNTIME_HEALTH.md) · [Score formula](docs/HEALTH_SCORE.md)
 
 | | What you get |
 | --- | --- |
 | **Public installer: [v0.1.2 Preview](https://github.com/zxzin/Monkex/releases/tag/v0.1.2)** · September 9, 2026 | The earlier Chinese-language desktop app with task status, banana collection and weekly quota. Check compatibility with your installed Codex before proceeding. |
 | **Current `main` source** | The macOS Codex/Antigravity board and automatic quota sync, subagent badges, independent Frequent/Recent opens, native Codex read-state sync, English UI and newer compatibility fixes. These features require a current source build. |
 
-The latest public installer remains v0.1.2 Preview, verified December 9, 2026. The December 9 dual-client edition is available as source. See the [changelog](CHANGELOG.md) for the boundary between releases and source changes, or [build the current source](#build-current-source).
+The original Monkex v0.1.2 Preview installer predates the dual board. [Build the current source](#build-current-source) for Pro features.
 
 The app's version field can still say `0.1.2` in a newer source build. Use the **Release tag or source commit** to identify its feature set.
 
@@ -114,7 +116,7 @@ Verify the exact filename and hash against [SHA256SUMS.txt](https://github.com/z
 
 **Preview limitations:** the Mac app is ad-hoc signed and has no Apple notarization; the Windows package has no publisher signature. Keep OS security protections enabled and decide whether to proceed after reviewing the warnings. Windows packaging and offline-launch checks have passed; full integration with a signed-in Codex account still needs real-device validation. A Codex update can require a newer Monkex build—compatibility is checked against the installed versions.
 
-### Copy this prompt to Codex
+### Install the original Monkex with Codex
 
 Use a Codex session with local computer access:
 
@@ -153,7 +155,7 @@ The packaging script generates the English app resources. With Codex signed in, 
 
 ## Try the offline handbook
 
-[Download the English single-file HTML handbook](https://github.com/zxzin/Monkex/raw/refs/heads/main/docs/guide.en.html), save it, and open it in a browser. GitHub's file page shows source; **Download raw file** saves the interactive version.
+[Download the English single-file HTML handbook](https://github.com/zxzin/monkex-pro/raw/refs/heads/main/docs/guide.en.html), save it, and open it in a browser. GitHub's file page shows source; **Download raw file** saves the interactive version.
 
 Its 11 chapters cover the basic tree, task states, navigation, harvest, quota/activity, pinning, design, installation, data boundaries and FAQ. Images, styles, monkey animation and demo interactions are embedded. It works offline with example data and never connects to your Codex account.
 
@@ -179,7 +181,7 @@ The board displays existing Codex information. It makes no additional model-gene
 
 **How do I report a problem?**
 
-Open a [GitHub issue](https://github.com/zxzin/Monkex/issues) with your Monkex version, Release tag or source commit, OS, Codex version and privacy-safe reproduction steps. Remove account details, private task text and credentials from screenshots or logs.
+Open a [GitHub issue](https://github.com/zxzin/monkex-pro/issues) with your Monkex version, Release tag or source commit, OS, Codex version and privacy-safe reproduction steps. Remove account details, private task text and credentials from screenshots or logs.
 
 ## Privacy and rights
 

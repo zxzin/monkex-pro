@@ -59,7 +59,7 @@
       this.pocket.dataset.digits=String(this.pocket.textContent.length);
       if(this.monkey){
         this.monkey.title=this.monkeyTitle+' · 本周已收 '+(count===null?'待同步':count+' 根')+' · 每周一 00:00 重置（本机时间）';
-        this.monkey.setAttribute('role','img');this.monkey.setAttribute('aria-label',this.monkey.title);
+        this.monkey.setAttribute('aria-label',this.monkey.title);
       }
     }
     arm(card){
@@ -120,7 +120,8 @@
         this.landed++;this.syncPocket();this.showToast(reward.combo);return;
       }
       const monkey=this.doc.getElementById('greetMonkey')?.getBoundingClientRect();
-      const endX=monkey?monkey.left-rootRect.left+monkey.width*.78:x,endY=monkey?monkey.top-rootRect.top+monkey.height*.86:28;
+      // Aim at the reaching hand, clear of the weekly counter on the right.
+      const endX=monkey?monkey.left-rootRect.left+monkey.width*.32:x,endY=monkey?monkey.top-rootRect.top+monkey.height*.75:28;
       const group=this.doc.createElement('span');group.className='read-flight';group.dataset.tier=String(Math.min(3,reward.combo));layer.append(group);this.flights.add(group);
       const banana=this.effect(group,'read-banana',x,y);
       for(const [k,v] of Object.entries({'--fly-x':endX-x+'px','--fly-y':endY-y+'px','--bend-x':Math.max(36,(endX-x)*.35+44)+'px','--bend-y':(endY-y)*.4-26+'px'}))banana.style.setProperty(k,v);

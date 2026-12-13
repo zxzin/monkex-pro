@@ -1,30 +1,48 @@
-// Stem-based placement keeps smaller fruit attached to the original branch artwork.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+// Exercise the same two groups and update order used by the desktop launcher.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {render,renderGrowth}=require('../shell/banana-tree.js');
 const css=fs.readFileSync(path.join(__dirname,'../shell/styles.css'),'utf8');
-const tree=fs.readFileSync(path.join(__dirname,'../shell/assets/monkey-banana-2026-09-07/banana-tree.png'));
-assert.equal(require('node:crypto').createHash('sha256').update(tree).digest('hex'),'cdecd20b88544c1c851b01f0cd2f2766e3b578a2e582ff79551def2a8dc287ef','branch coordinates are verified against this source tree; recheck them when the art changes');
-const layout=css.match(/\.tree-fruit,\.tree-green-fruit\{([^}]+)\}/)[1];
-for(const rule of ['width:var(--fruit-size)','height:var(--fruit-size)','left:var(--branch-x)','top:var(--branch-y)','margin-left:calc(var(--fruit-size) * -.86)','margin-top:calc(var(--fruit-size) * -.09)','transform-origin:86% 9%'])assert.ok(layout.includes(rule),'shared stem layout: '+rule);
-const types=[['tree-fruit',16,[[36.5,33,-30],[33,35,10],[40,34,-70],[35,38,-5],[38,37,-60]]],['tree-green-fruit',10,[[28,29,15],[44,30,-78],[28,37,5]]]];
-for(const [type,size,expected] of types){
-  assert.ok(css.includes('.'+type+'{--fruit-size:'+size+'px;'));
-  const matches=[...css.matchAll(new RegExp('\\.'+type+':nth-child\\((\\d+)\\)\\{--branch-x:([\\d.]+)px;--branch-y:([\\d.]+)px;--fruit-angle:([\\d.-]+)deg\\}','g'))];
-  assert.equal(matches.length,expected.length);
-  for(const [index,m] of matches.entries()){
-    const [x,y,angle]=m.slice(2).map(Number);assert.deepEqual([x,y,angle],expected[index]);
-    // Rotation around the sprite stem preserves its anchor at every angle/size.
-    const left=x-size*.86,top=y-size*.09;
-    assert.ok(Math.abs(left+size*.86-x)<1e-9&&Math.abs(top+size*.09-y)<1e-9);
-    const a=angle*Math.PI/180;
-    for(const [cx,cy] of [[0,0],[size,0],[size,size],[0,size]]){
-      const dx=cx-size*.86,dy=cy-size*.09;
-      const px=x+dx*Math.cos(a)-dy*Math.sin(a),py=y+dx*Math.sin(a)+dy*Math.cos(a);
-      assert.ok(px>=0&&px<=72&&py>=0&&py<=60,'fruit stays in the canopy, clear of the quota');
-    }
-    // Existing shared fruit recoil stays well inside a pixel of the branch contact.
-    const radius=Math.hypot(x-72*.52,y-72*.61);
-    assert.ok(radius*2*Math.sin(1.4*Math.PI/360)<.5,'branch contact remains visually continuous during recoil');
+const tree=fs.readFileSync(path.join(__dirname,'../shell/orchard.js'),'utf8');
+const context={};
+vm.runInNewContext(tree.slice(tree.indexOf('const fanAngles='),tree.indexOf('const upperScale=')),context);
+const node=()=>({style:{setProperty(k,v){this[k]=v;}},setAttribute(k,v){this[k]=v;}});
+const group=n=>({dataset:{},children:Array.from({length:n},node)});
+const green=group(3),ripe=group(5);
+const arrange=context.hangFruit({querySelectorAll:q=>({'.tree-fruit':ripe.children,'.tree-green-fruit':green.children})[q]});
+assert.ok(tree.includes('translate(${48*stem.x} ${48*stem.y})'));
+assert.doesNotMatch(tree,/mx-(bud|stalk|bunch)/);
+assert.ok(css.includes('transform:scaleX(var(--side)) rotate(calc(var(--fruit-angle) + var(--sway,0deg)))'));
+assert.ok(css.includes('transform-origin:calc(100% * var(--stem-x)) calc(100% * var(--stem-y))'));
+assert.ok(!tree.slice(tree.indexOf('function leafSeat'),tree.indexOf('function climber')).includes('banana('),'fruit belongs to tasks only');
+for(let a=5;a>=0;a--)for(let b=3;b>=0;b--){
+  render(ripe,a,true);renderGrowth(green,b,true);
+  const count=a+b;
+  arrange();
+  const axis=75;
+  const fruit=[...green.children,...ripe.children].filter(el=>!el.hidden);
+  assert.equal(fruit.length,count);
+  if(!count)continue;
+  const tips=[],sizes=[];
+  for(const {style} of fruit){
+    const x=2*parseFloat(style['--branch-x']),y=2*parseFloat(style['--branch-y']);
+    const side=Number(style['--side']),size=parseFloat(style['--fruit-size']);
+    const rad=(parseFloat(style['--fruit-angle'])-30)*Math.PI/180;
+    // Project the original tip (-21,-3) relative to its stem (21,-13).
+    const dx=side*(-42*Math.cos(rad)-10*Math.sin(rad))*size*.96/24;
+    const dy=(-42*Math.sin(rad)+10*Math.cos(rad))*size*.96/24;
+    assert.ok(side===1?x>=49&&x<=52&&y>=45&&y<47:x>=98&&x<=101&&y>=43&&y<45,'stem touches its leaf');
+    assert.ok(dy>0&&y+dy<72,'tips hang under the leaf, clear of the resting monkey');
+    assert.ok((axis-x-dx)*side>10,'leave the trunk clear');
+    assert.ok(tips.every(pt=>Math.hypot(pt.x-x-dx,pt.y-y-dy)>4),'distinct fingers');
+    tips.push({x:x+dx,y:y+dy});sizes.push(size);
+  }
+  assert.ok(Math.max(...sizes)/Math.min(...sizes)<1.3,'limited perspective taper');
+  const left=tips.filter(p=>p.x<axis).length;
+  assert.ok(Math.abs(2*left-count)<=1);
+  if(count>=2)assert.ok(left>0&&left<count,'both sides occupied even with only one status');
+  for(let i=1;i<count;i+=2){
+    assert.ok(Math.abs(tips[i-1].x+tips[i].x-2*axis)<.01,'paired fruit mirror across the crown');
   }
 }
-assert.match(css,/--banana-ripe-size:16px; --banana-unripe-size:12px/,'list icon sizes stay unchanged');
-console.log('PASS: 16/10px tree fruit, eight branch anchors, stem pivots, canopy bounds and subpixel recoil');
+assert.match(css,/--banana-ripe-size:16px; --banana-unripe-size:12px/);
+console.log('PASS: all 24 mixes, mirrored leaf anchors, clear trunk, no decorative fruit after harvest');

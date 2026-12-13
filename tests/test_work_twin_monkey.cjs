@@ -1,11 +1,10 @@
-// ImageGen monkey boss and desktop tree interactions stay cosmetic.
+// Both desktop entries use the same cosmetic mascot renderer.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'shell/app.js'),'utf8');
-const png=fs.readFileSync(path.join(root,'shell/assets/monkey-banana-2026-09-07/gold-chain-monkey.png'));
 const css=fs.readFileSync(path.join(root,'shell/styles.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'shell/index.html'),'utf8');
 const elements=new Map();
@@ -25,28 +24,28 @@ async function test(){
   const pending=ctx.playPetInteraction(['hello','peek'],380);await new Promise(setImmediate);
   ctx.stopPetInteraction();await pending;assert.equal(timers.size,0);assert.equal($('brandMonkey').dataset.frame,'idle');
   reduced=true;await ctx.playPetInteraction(['hello']);assert.equal(timers.size,0);
-  assert.equal((html.match(/gold-chain-monkey.png/g)||[]).length,1,'boss lives in dashboard header');
-  assert.equal((html.match(/banana-tree.png/g)||[]).length,1,'desktop entry is a fruit tree');
-  assert.ok(!html.includes('zinx-monkey-imagegen-v2.png'),'previous mascot asset is preserved outside the active entry');
-  assert.equal((html.match(/class="tree-fruit" hidden/g)||[]).length,5,'bounded fruit overlay');
-  const tree=fs.readFileSync(path.join(root,'shell/assets/monkey-banana-2026-09-07/banana-tree.png'));assert.equal(tree[25],6,'tree retains alpha');
+  const art=fs.readFileSync(path.join(root,'shell/orchard.js'),'utf8');
+  for(const entry of [html,fs.readFileSync(path.join(root,'shell/en/index.html'),'utf8')]){
+    assert.equal((entry.match(/id="brandMonkey"/g)||[]).length,1,'one dashboard portrait');
+    assert.equal((entry.match(/id="petCharacter"/g)||[]).length,1,'one desktop tree');
+    assert.equal((entry.match(/class="tree-fruit" hidden/g)||[]).length,5,'bounded fruit overlay');
+    assert.match(entry,/class="tree-companion"><span class="tree-monkey-sprite"/);
+    assert.match(entry,/<script src="\/shell\/orchard\.js" defer><\/script>/);
+    assert.doesNotMatch(entry+art+css,/(?:monkey-banana-2026-09-07|monkex-coins-2026-09-07)\/[^"']+\.png|zinx-monkey-imagegen-v2\.png/,'live artwork comes from the renderer');
+  }
   assert.ok(!/zinx-monkey-left-.*png|data-pet-frame/.test(html+source));
-  assert.equal(png.subarray(1,4).toString(),'PNG');assert.equal(png[25],6,'RGBA original retains alpha');
-  assert.ok(png.readUInt32BE(16)>=512 && png.readUInt32BE(20)>=512);
   assert.ok(!(html+source+css).includes('zinx-monkey.svg'));
   assert.match(css,/@media\(prefers-reduced-motion:reduce\).*animation:none!important/);
-  assert.match(css,/\.monkey-art\[data-frame=hello\] img/);
+  assert.match(fs.readFileSync(path.join(root,'scripts/build_monkex_release.py'),'utf8'),/WEB_FILES\s*=\s*\[[^\]]*"orchard\.js"/,'release includes the shared renderer');
+  assert.match(css,/\.monkey-art\[data-frame=hello\] \.orchard-monkey/);
   assert.ok(!css.includes('pet-working'),'remove the old whole-body continuous bounce');
-  assert.match(html,/class="tree-companion"><span class="tree-monkey-sprite"/);
   assert.match(source,/petCharacter"\)\.dataset\.running=String\(activity\.running\)/);
-  assert.match(css,/\.banana-tree-art\[data-running=true\] \.tree-companion\{display:block;animation:branch-peek var\(--tree-cycle\)/);
-  assert.match(css,/\.tree-companion\{display:none/);
-  assert.ok(css.includes('html[data-page-hidden=true] .tree-companion'));
-  assert.ok(css.includes('.pet-mode[data-mode=compact] .tree-companion'));
-  assert.match(css,/@media\(prefers-reduced-motion:reduce\).*\.tree-companion\{display:none!important\}/);
+  assert.match(css,/\.tree-companion,\.tree-monkey-sprite\{display:block;position:absolute;inset:0/);
+  assert.ok(!/\.tree-companion\{display:none/.test(css),'show the climber when resting, including reduced motion');
+  assert.ok(art.includes('reduce.matches')&&art.includes('cancelAnimationFrame(frame)'));
   const atlas=fs.readFileSync(path.join(root,'shell/assets/monkey-run-2026-09-07/run-atlas.png'));
   assert.equal(atlas[25],6);assert.equal(atlas.readUInt32BE(16),256);assert.equal(atlas.readUInt32BE(20),64);
   const frameQA=JSON.parse(fs.readFileSync(path.join(root,'shell/assets/monkey-run-2026-09-07/frame-qa.json')));
   assert.equal(frameQA.frames.length,4);assert.ok(frameQA.frames.every(f=>f.marker_pixels===0&&f.key_pixels===0));
 }
-test().then(()=>console.log('PASS: ImageGen boss/tree roles, preserved alpha, pose sequence, cancellation, reduced motion and bounded fruit overlay')).catch(e=>{console.error(e);process.exitCode=1;});
+test().then(()=>console.log('PASS: shared dashboard/tree renderer, pose sequence, cancellation, reduced motion and bounded fruit overlay')).catch(e=>{console.error(e);process.exitCode=1;});

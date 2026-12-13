@@ -15,6 +15,8 @@ def clean_text(value: str, limit: int = 180) -> str:
     text = str(value or "")
     if "## My request:" in text:
         text = text.rsplit("## My request:", 1)[1]
+    # A structured reply belongs to the input indicator, never the preview.
+    text = re.sub(r"<send_user_message_question_reply>[\s\S]*?(?:</send_user_message_question_reply>|\Z)", "", text)
     text = re.sub(r"<(?:environment_context|in-app-browser-context|heartbeat|system-reminder)[\s\S]*?</(?:environment_context|in-app-browser-context|heartbeat|system-reminder)>", "", text)
     text = re.sub(r"```[\s\S]*?```", "", text)
     text = re.sub(r"::[a-zA-Z][a-zA-Z0-9_-]*\{[^}]*\}", "", text)
@@ -62,8 +64,8 @@ def describe(thread: dict[str, Any], turns: list[dict[str, Any]], *, owned: bool
     agents = [i for i in items if i.get("type") == "agentMessage"]
     finals = [i for i in agents if i.get("phase") in {"final_answer", "final"}]
     final = message_text(finals[-1]) if finals else (message_text(agents[-1]) if agents and latest.get("status") == "completed" else "")
-    meaningful = [clean_text(t, 160) for t in users if len(clean_text(t, 160)) >= 10]
-    summary = meaningful[-1] if meaningful else clean_text(thread.get("preview") or "", 160)
+    meaningful = next((value for t in reversed(users) if len(value := clean_text(t, 160)) >= 10), "")
+    summary = meaningful or clean_text(thread.get("preview") or "", 160)
     if len(summary) < 10:
         summary = clean_text(thread.get("name") or "内容待核对", 160)
     result_turn = next((t for t in reversed(turns) if t.get("status") == "completed" and any(i.get("type") == "agentMessage" for i in t.get("items", []))), {})

@@ -89,7 +89,7 @@ async function geometry(page,dual=false){
   const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
   assert.ok(!overlaps(g.badge,g.coin)&&!overlaps(g.badge,g.pin)&&!overlaps(g.coin,g.pin),JSON.stringify(g));
   assert.ok(g.title.right<=g.connectionDot.left&&g.connectionDot.width===5&&g.connectionDot.right<=g.badge.left&&(dual||g.badge.right<=g.quota.left)&&g.title.width>=45&&g.collapse.right<=g.app.right,'the complete brand and connection dot fit alongside health and quota: '+JSON.stringify(g));
-  assert.equal(g.toolbar.height,50,'the health control preserves toolbar height');
+  assert.equal(g.toolbar.height,dual?55:50,'the dual-source picker and single-source toolbar keep their original heights');
   const narrow=g.width<=320;
   const expectedWidth=dual?(g.lang.startsWith('zh')?64:74)-(narrow?2:0):65;
   assert.ok(Math.abs(g.badge.width-expectedWidth)<=1&&Math.abs(g.badge.height-(narrow?30:32))<=1,'the leaf badge keeps its outer footprint: '+JSON.stringify(g));
@@ -109,11 +109,11 @@ async function geometry(page,dual=false){
 }
 async function exitGeometry(page){
   const geometry=await page.locator('.health-exit').evaluate(section=>{
-    const box=element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,height:r.height,overflow:element.scrollWidth};};
+    const box=element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,overflow:element.scrollWidth};};
     return {section:box(section),label:box(section.querySelector('span')),value:box(section.querySelector('#healthExitRegion'))};
   });
   assert.ok(geometry.section.overflow<=Math.ceil(geometry.section.width),'the observed exit stays within its row: '+JSON.stringify(geometry));
-  assert.ok(geometry.label.right<=geometry.value.left&&geometry.value.right<=geometry.section.right+1,'exit label and region occupy separate readable spaces');assert.ok(geometry.value.overflow<=Math.ceil(geometry.value.width),'translated exit regions fit the available width');return geometry;
+  assert.ok(geometry.label.bottom<=geometry.value.top&&geometry.value.left>=geometry.section.left&&geometry.value.right<=geometry.section.right+1,'exit label and region occupy separate readable spaces');assert.ok(geometry.value.overflow<=Math.ceil(geometry.value.width),'translated exit regions fit the available width');return geometry;
 }
 async function exitMetadataCleared(page){
   assert.doesNotMatch(await page.locator('#healthExitRegion').textContent(),/日本|Japan|\bJP\b/,'stale, failed and resetting observations clear the previous exit region');
@@ -154,6 +154,24 @@ async function exitMetadataCleared(page){
     layouts.push({lang,width,state:'expanded',initialScoreVisible,exit:await exitGeometry(page),...await geometry(page)});
     assert.equal(await page.locator('#healthExitRegion').innerText(),lang==='en'?'Japan · JP':'日本 · JP');assert.match(await page.locator('#healthExitRegion').getAttribute('title'),/NRT/);assert.match(await page.locator('#healthExitInfo').getAttribute('title'),lang==='en'?/probe.*Codex/i:/检测.*Codex/);
     await page.screenshot({path:path.join(out,`${lang}-${width}-expanded.png`)});
+    // Latest failures deserve a visible warning even with a high rolling score.
+    await page.evaluate(()=>{
+      const data=state.diagnostics;
+      state.diagnostics={...data,running_tasks:1,tasks:data.tasks.slice(0,1),activity:{...data.activity,quiet_tasks:0},operational:{state:'active',level:'ok',code:'active'},
+        score:{...data.score,value:98,p50_ms:112,p95_ms:142,jitter_ms:30},
+        network:{...data.network,schedule:'normal',interval_seconds:60}};
+      renderDiagnostics();
+    });
+    await page.locator('#runtimeHealth').screenshot({path:path.join(out,lang+'-'+width+'-active.png')});
+    await page.evaluate(()=>{
+      state.diagnostics.network.checks=[{id:'api',state:'timeout'}];
+      renderDiagnostics();
+    });
+    assert.match(await page.locator('#healthNetworkNotice').innerText(),/API.*(超时|timed out|timeout)/i);
+    assert.equal(await page.locator('#healthScoreValue').innerText(),'98 /100');
+    await page.evaluate(()=>{state.diagnostics.network.stale=true;renderDiagnostics()});
+    assert.ok(await page.locator('#healthNetworkNotice').isHidden());
+    await page.evaluate(()=>refreshDiagnostics());
     await page.keyboard.press('Escape');assert.equal(await page.locator('#runtimeHealth').isHidden(),true);
     await page.keyboard.press('Enter');assert.equal(await page.locator('#runtimeHealth').isVisible(),true);
     await page.locator('#healthCloseButton').click();assert.equal(await page.locator('#runtimeHealth').isHidden(),true);
@@ -182,6 +200,7 @@ async function exitMetadataCleared(page){
     assert.equal(await page.locator('#runtimeHealthToggle').getAttribute('aria-expanded'),'false');
     await page.locator('#runtimeHealthToggle').click();await page.locator('#quotaResetWindows').waitFor({state:'hidden'});
     await page.locator('#greetMonkey').click();await page.locator('#runtimeHealth').waitFor({state:'hidden'});
+    await page.locator('#outfitDone').click();
     await page.locator('#resetCardDetails>summary').click();
     assert.equal(await page.locator('#runtimeHealthToggle').getAttribute('aria-expanded'),'false');
     await page.locator('#runtimeHealthToggle').click();await page.waitForFunction(()=>!document.getElementById('resetCardDetails').open);
@@ -215,6 +234,8 @@ async function exitMetadataCleared(page){
     server.data=diagnostics();server.data.score={...server.data.score,value:100,notes:['official_codex_outage']};server.data.operational={...server.data.operational,state:'error',level:'error',code:'recent_connection_error'};server.data.official={state:'degraded',checked_at:epoch(),components:[{name:'Codex',status:'major_outage'}],incidents:[]};
     await page.locator('#healthCheckButton').click();await page.waitForFunction(()=>!document.getElementById('healthCheckButton').disabled);await tierReading(page,100,lang);
     assert.equal(await page.locator('#healthRuntimeAlert').isVisible(),true);assert.equal(await page.locator('#runtimeHealthToggle').getAttribute('data-level'),'warning');
+    assert.ok(await page.locator('#healthNetworkNotice').isVisible(),'official incident stays above the folds even at 100 points');
+    await page.locator('#healthNetworkDetails summary').click();
     assert.match(await page.locator('#healthScoreReason').innerText(),lang==='en'?/^Official status reports a Codex outage\./:/^官方报告 Codex 服务中断。/,'the official warning precedes the high-score interpretation');
     assert.match(await page.locator('#healthOfficialComponents').innerText(),lang==='en'?/outage/i:/服务中断/);
     // Task observation freshness and public-probe freshness are separate signals.
@@ -249,9 +270,24 @@ async function exitMetadataCleared(page){
     await tierReading(page,null,lang,lang==='en'?'Syncing':'同步中');await geometry(page);
     await exitMetadataCleared(page);
     server.fail=false;server.data=diagnostics();server.data.official={state:'degraded',checked_at:epoch(),incidents:[{name:'<img src=x onerror=alert(1)> API elevated errors'}]};
+    // Keep a passive poll in flight during a deliberate retry.
+    const passive='http://monkex.test/api/diagnostics';
+    let unblock;
+    const held=new Promise(resolve=>{unblock=resolve;});
+    await page.route(passive,async route=>{await held;await route.continue();},{times:1});
+    const reading=page.waitForRequest(passive);
+    await page.evaluate(()=>{refreshDiagnostics();});
+    await reading;
+    const beforeRetry=server.checks;
     await page.locator('#healthCheckButton').click();await page.waitForFunction(()=>document.getElementById('healthOfficial').textContent.includes('<img'));
+    unblock();assert.equal(server.checks,beforeRetry+1,'one manual retest preempts a passive poll');
     assert.equal(await page.locator('#healthOfficial img').count(),0);assert.equal(await page.locator('#healthCheckError').isHidden(),true);
-    server.data.network.blocked=true;server.data.network.checking=false;
+    // Deliver the blocked state in response to this action. A passive GET
+    // between arranging the fixture and clicking must not pre-disable it.
+    await page.route("http://monkex.test/api/diagnostics/check",route=>{
+      server.data.network.blocked=true;server.data.network.checking=false;
+      return route.fallback();
+    },{times:1});
     await page.locator('#healthCheckButton').click();await page.waitForFunction(()=>document.getElementById('healthCheckButton').disabled&&document.getElementById('healthCheckButton').getAttribute('aria-busy')==='false');
     assert.match(await page.locator('#healthCheckTime').innerText(),lang==='en'?/timed out/:/超时/);
     await page.evaluate(()=>{const banner=document.getElementById('systemBanner');banner.hidden=false;banner.textContent='Connection retry '.repeat(40);window.dispatchEvent(new Event('resize'));});
@@ -262,12 +298,14 @@ async function exitMetadataCleared(page){
     server.feed={...feed(),antigravity:{state:'available',quota:{state:'unavailable',groups:[]}}};
     await page.evaluate(()=>refresh());
     await page.waitForFunction(()=>document.documentElement.dataset.sourceScope==='all');
-    let clear100;
+    let clear100,healthyStyle;
     for(const [value,operational,caption,stateName]of [
       [95,'active',lang==='en'?'Prime':'极佳','95-clear'],
       [100,'active',lang==='en'?'Prime':'极佳','100-clear'],
       [100,'waiting',lang==='en'?'Prime':'极佳','100-amber'],
       [100,'error',lang==='en'?'Prime':'极佳','100-red'],
+      [93,'error',lang==='en'?'Smooth':'流畅','93-task-error'],
+      [93,'waiting_user',lang==='en'?'Smooth':'流畅','93-reply'],
       [null,'waiting',lang==='en'?'Sampling':'采样中','sampling-amber'],
     ]){
       server.data=diagnostics();server.data.score={...server.data.score,value,grade:value===null?'collecting':'good'};
@@ -278,7 +316,9 @@ async function exitMetadataCleared(page){
       assert.equal(await page.locator('#healthRuntimeAlert').isVisible(),operational!=='active');
       const g=await geometry(page,true);
       const layout=[g.face,g.number,g.caption].map(box=>[box.left-g.badge.left,box.top-g.badge.top]);
-      if(stateName==='100-clear')clear100=layout;
+      const style=await page.locator('#runtimeHealthToggle').evaluate(b=>[getComputedStyle(b).color,getComputedStyle(b).backgroundColor]);
+      if(stateName==='100-clear'){clear100=layout;healthyStyle=style;}
+      if(value>=93&&operational!=='active')assert.deepEqual(style,healthyStyle);
       if(stateName==='100-amber'||stateName==='100-red')assert.deepEqual(layout,clear100,'an alert transition leaves the core cluster fixed');
       await page.locator('#runtimeHealthToggle').screenshot({path:path.join(out,`health-${lang}-${width}-${stateName}.png`)});
       if(stateName==='95-clear')await page.locator('header').screenshot({path:path.join(out,`health-header-${lang}-${width}-${stateName}.png`)});

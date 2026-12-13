@@ -99,6 +99,17 @@ class HealthScoreTests(unittest.TestCase):
         self.assertIsNone(expired["value"])
         self.assertEqual(expired["sample_count"], 0)
 
+    def test_one_fresh_path_cannot_refresh_expired_service_evidence(self):
+        rows = samples()
+        for row in rows:
+            if row["target"] == "auth":
+                row["at"] -= 180
+        self.assertEqual(score(rows)["value"], 100)
+        stale = score(rows, now=NOW + 1)
+        self.assertIsNone(stale["value"])
+        self.assertEqual(stale["grade"], "stale")
+        self.assertIn("probe_stale", stale["notes"])
+
     def test_identical_slow_responses_have_good_stability_and_reduced_latency_score(self):
         values = [score(samples(latency=value)) for value in (100, 500, 1500, 3000, 6000)]
         self.assertEqual([result["value"] for result in values], sorted([result["value"] for result in values], reverse=True))

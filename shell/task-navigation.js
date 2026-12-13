@@ -7,7 +7,7 @@
     }
     navigate(id,{acknowledge=true}={}){
       if(this.pending?.id===id)return this.pending.promise;
-      if(!this.isConnected(id)){this.onError('连接恢复后再打开，未读结果会保留');return Promise.resolve(false);}
+      if(!this.isConnected(id)){this.onError('连接恢复后再打开，未读结果会保留',id);return Promise.resolve(false);}
       const revision=++this.revision;
       const clicked=this.getCard(id);
       const isAg=clicked?.provider==='antigravity'||id.startsWith('ag:');
@@ -41,7 +41,7 @@
         return true;
       }).catch(error=>{
         this.readPlay?.cancel(id);
-        if(revision===this.revision)this.onError('任务未打开：'+error.message);
+        if(revision===this.revision)this.onError('任务未打开：'+error.message,id);
         return false;
       }).finally(()=>{
         if(revision===this.revision){this.pending=null;this.onPending(null);}

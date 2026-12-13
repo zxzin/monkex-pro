@@ -11,7 +11,6 @@
     <button id="petLauncher" class="pet-launcher" type="button" aria-label="Open task board">
       <span class="pet-tree-stage" aria-hidden="true">
       <span id="petCharacter" class="pet-character banana-tree-art" data-frame="idle" aria-hidden="true">
-        <img src="/shell/assets/monkey-banana-2026-09-07/banana-tree.png" alt="">
         <span class="tree-canopy">
         <span class="tree-companion"><span class="tree-monkey-sprite"></span></span>
         <span id="petGrowth" class="tree-growth" aria-hidden="true"><i class="tree-green-fruit" hidden></i><i class="tree-green-fruit" hidden></i><i class="tree-green-fruit" hidden></i></span>
@@ -25,7 +24,17 @@
   </section>
   <main class="app-shell" id="appShell">
     <header class="topbar">
-      <div id="greetMonkey" class="brand-pet" title="This week's harvest"><span id="brandMonkey" class="monkey-art" data-frame="idle" aria-hidden="true"><img src="/shell/assets/monkey-banana-2026-09-07/gold-chain-monkey.png" alt=""></span></div>
+      <button id="greetMonkey" class="brand-pet" type="button" aria-expanded="false" aria-controls="monkeeWardrobe" aria-haspopup="dialog" title="Dress up Monkee"><span id="brandMonkey" class="monkey-art" data-frame="idle" aria-hidden="true"></span></button>
+      <section id="monkeeWardrobe" class="wardrobe" role="dialog" aria-labelledby="wardrobeTitle" hidden>
+        <div class="wardrobe-heading">
+          <strong id="wardrobeTitle">Dress up Monkee</strong>
+          <button type="button" id="outfitReset">Reset</button>
+          <button type="button" id="outfitDone">Done</button>
+        </div>
+        <div class="outfit-preview" aria-hidden="true"></div>
+        <div class="outfit-options" id="furOptions" role="group" aria-label="Fur color"></div>
+        <div class="outfit-options" id="hatOptions" role="group" aria-label="Hat"></div>
+      </section>
       <div class="heading" id="dragArea">
         <h1><span id="viewHeading" title="Monkex · Codex task board">Monkex</span><i id="connectionDot" class="connection-dot" title="Connecting" aria-label="Connecting"></i></h1><span id="connectionText" class="sr-only">Connecting to Codex</span>
         <div id="sourcePicker" class="source-picker" hidden>
@@ -39,11 +48,16 @@
         </div>
       </div>
       <button id="runtimeHealthToggle" class="health-badge" type="button" aria-expanded="false" aria-controls="runtimeHealth" aria-label="Public connection · — · Codex health · Unconfirmed" title="Public connection · — · Codex health · Unconfirmed" data-level="unknown" data-score-level="unknown"><span id="healthFace" class="health-face" data-expression="unknown" aria-hidden="true"></span><span class="health-reading"><strong id="healthBadgeValue">—</strong></span><span id="healthBadgeTier" class="health-caption">Syncing</span><i id="healthRuntimeAlert" class="health-runtime-alert" data-level="unknown" aria-hidden="true"></i></button>
-      <span id="weeklyQuota" class="weekly-quota" title="Waiting for weekly quota"><button id="quotaResetToggle" class="quota-reset-toggle" type="button" aria-expanded="false" aria-controls="quotaResetWindows" title="Show quota reset times"><span>Weekly</span><strong id="weeklyRemaining">—</strong></button><button id="quotaCoinButton" class="quota-coin-button" type="button" aria-label="Refresh tasks and quota" title="Click to refresh tasks and quota"><img class="quota-coin" src="/shell/assets/monkex-coins-2026-09-07/banana-coin-v1.png" alt="" aria-hidden="true"></button></span>
+      <span id="weeklyQuota" class="weekly-quota" title="Waiting for weekly quota"><button id="quotaResetToggle" class="quota-reset-toggle" type="button" aria-expanded="false" aria-controls="quotaResetWindows" title="Show quota reset times"><span>Weekly</span><strong id="weeklyRemaining">—</strong></button><button id="quotaCoinButton" class="quota-coin-button" type="button" aria-label="Refresh tasks and quota" title="Click to refresh tasks and quota"><span class="quota-coin" aria-hidden="true"></span></button></span>
       <button id="pinButton" class="pin-button" type="button" aria-pressed="false" aria-label="Pin board" title="Pin board"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pin-shadow" d="M5 21h14" /><g class="pin-art"><path class="pin-needle" d="M12 14v7"/><path class="pin-head" d="M8 3h8v3l-1 1v4l3 3v2H6v-2l3-3V7L8 6z"/><path class="pin-glint" d="M10 5h3"/></g></svg></button>
       <button id="collapseButton" class="icon-button" type="button" aria-label="Collapse to tree" title="Collapse to tree"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg></button>
     </header>
     <div id="systemBanner" class="system-banner" role="status" hidden></div>
+    <div id="openNotice" class="open-notice" hidden>
+      <span role="status" id="openMessage"></span>
+      <button type="button" id="retryOpen">Retry</button>
+      <button type="button" id="dismissNotice" aria-label="Dismiss">×</button>
+    </div>
     <section id="sourcePanel" class="source-panel" aria-label="Task sources and quota" hidden>
       <div class="source-quotas" role="group" aria-label="Remaining quota">
         <div class="quota-period-guide dual-copy" aria-hidden="true"><span class="quota-grid-title">Quota</span><span>Week</span><span>5h</span></div>
@@ -75,7 +89,14 @@
         </div>
         <p id="agObservation" class="ag-observation"></p>
         <p id="agQuotaStatus" class="ag-status" hidden></p>
+        <button class="ag-conversations" type="button" id="showAgTasks">Show Antigravity conversations</button>
       </section>
+      <div id="agRecovery" class="ag-recovery" hidden>
+        <span role="status" id="agReason"></span>
+        <button type="button" id="agSettings" hidden>Settings</button>
+        <button type="button" id="agRetry">Recheck</button>
+        <span id="agGuide" hidden>In Device Control & Data Access (Accessibility on earlier systems), drag the selected Monkex from Finder into the list, enable it, then click Recheck. Remove a stale entry with − first.</span>
+      </div>
     </section>
     <section id="quotaDetails" class="quota-details" aria-label="Quota details" data-state="unknown">
       <div id="quotaResetWindows" class="quota-reset-windows" role="region" aria-label="Quota reset times" hidden><p><span>Weekly reset</span><span>Pending sync</span></p></div>
@@ -96,34 +117,60 @@
       <span id="quotaDetailsStatus" class="quota-details-status" hidden></span>
     </section>
     <section id="runtimeHealth" class="runtime-health" data-level="unknown" aria-label="Codex health" hidden>
-      <div class="health-detail-heading"><span class="health-label">Codex health</span><span id="healthSummary" class="health-summary">Sampling</span><button id="healthCloseButton" type="button" aria-label="Close health details" title="Close health details">×</button></div>
+      <div class="health-detail-heading"><span class="health-label">Codex health</span><span class="health-task-label">Tasks</span><span id="healthSummary" class="health-summary">Sampling</span><button id="healthCloseButton" type="button" aria-label="Close health details" title="Close health details">×</button></div>
       <div id="runtimeHealthBody" class="runtime-health-body">
         <p id="healthOperationalReason" class="health-assessment">Runtime needs confirmation</p>
-        <div class="health-connection-score"><span>Public connection</span><strong id="healthScoreValue" class="health-score-value">—</strong><span id="healthConnectionConfidence">Pending sync</span></div>
-        <p id="healthExitInfo" class="health-exit"><span>Observed exit</span><strong id="healthExitRegion">Awaiting check</strong></p>
-        <div class="health-tier-heading"><strong id="healthTierName">Awaiting score</strong><span id="healthTierRange"></span></div>
-        <p id="healthScoreReason" class="health-assessment">Sampling the current path…</p>
-        <ol id="healthTierScale" class="health-tier-scale" aria-label="Connection score bands"></ol>
-        <p id="healthScoreProgress" class="health-subline">Preparing checks</p>
-        <p id="healthRouteNote" class="health-subline" hidden></p>
-        <div class="health-score-metrics"><span>Success <strong id="healthSuccessRate">—</strong></span><span>Median <strong id="healthP50">—</strong></span><span>Slow P95 <strong id="healthP95">—</strong></span><span>Jitter <strong id="healthJitter">—</strong></span></div>
-        <div class="health-network"><div><span>Codex path</span><strong id="healthCodexNetwork">Not checked</strong></div><div><span>Public reference</span><strong id="healthGeneralNetwork">Not checked</strong></div><div><span>API path</span><strong id="healthAPINetwork">Not checked</strong></div><div><span>Sign-in</span><strong id="healthAuthNetwork">Not checked</strong></div></div>
-        <p id="healthOfficial" class="health-official">Official status not checked</p>
-        <p id="healthOfficialComponents" class="health-subline" hidden></p>
-        <div class="health-checkbar"><span id="healthCheckTime">Connection not checked</span><button id="healthCheckButton" type="button">Retest current node</button></div>
-        <p id="healthCheckError" class="health-error" role="status" hidden></p>
-        <p id="healthAssessment" class="health-activity-note">Reading activity signals…</p>
-        <div class="health-token-context"><span>Reported in 60 s <strong id="healthTotalRate">—</strong></span><span>Output tokens <strong id="healthOutputRate">—</strong></span></div>
-        <p id="healthLastActivity" class="health-subline">Activity pending sync</p>
-        <details id="healthTaskDetails" class="health-task-details"><summary id="healthTaskSummary">Task activity</summary><ul id="healthTaskList"></ul></details>
-        <p class="health-method">Runtime status uses task activity and explicit errors; quiet tasks need confirmation. Public connection is a separate 0–100 point reference. It probes public endpoints, not authenticated sessions or model generation. Checks make no model calls and use no tokens. Usage includes input and cache; local tools or response waits may produce no new reports.</p>
+        <button type="button" id="healthIssue" class="health-issue" hidden></button>
+        <div class="health-reading-panel">
+          <div class="health-connection-score">
+            <div><span>Public connection</span><strong id="healthScoreValue" class="health-score-value">—</strong></div>
+            <div class="health-tier-heading"><strong id="healthTierName">Awaiting score</strong><span id="healthConnectionConfidence">Pending sync</span></div>
+          </div>
+          <p id="healthNetworkNotice" role="status" hidden></p>
+          <ol id="healthTierScale" class="health-tier-scale" aria-label="Connection score bands"></ol>
+          <div class="health-facts">
+            <p id="healthExitInfo" class="health-exit"><span>Observed exit</span><strong id="healthExitRegion">Awaiting check</strong></p>
+            <div><span>Median</span><strong id="healthP50">—</strong></div>
+            <div><span>Success</span><strong id="healthSuccessRate">—</strong></div>
+          </div>
+        </div>
+        <details class="health-disclosure" id="healthNetworkDetails">
+          <summary>Network & scoring<span id="healthTierRange"></span></summary>
+          <p id="healthScoreReason" class="health-assessment">Sampling the current path…</p>
+          <p id="healthScoreProgress" class="health-subline">Preparing checks</p>
+          <p id="healthRouteNote" class="health-subline" hidden></p>
+          <div class="health-score-metrics"><span>Slow P95 <strong id="healthP95">—</strong></span><span>Jitter <strong id="healthJitter">—</strong></span></div>
+          <div class="health-network"><div><span>Codex path</span><strong id="healthCodexNetwork">Not checked</strong></div><div><span>Public reference</span><strong id="healthGeneralNetwork">Not checked</strong></div><div><span>API path</span><strong id="healthAPINetwork">Not checked</strong></div><div><span>Sign-in</span><strong id="healthAuthNetwork">Not checked</strong></div></div>
+          <p id="healthOfficial" class="health-official">Official status not checked</p>
+          <p id="healthOfficialComponents" class="health-subline" hidden></p>
+          <p class="health-method">Runtime status uses task activity and explicit errors; quiet tasks need confirmation. Public connection is a separate 0–100 point reference. It probes public endpoints, not authenticated sessions or model generation. Checks make no model calls and use no tokens. Usage includes input and cache; local tools or response waits may produce no new reports.</p>
+        </details>
+        <details id="healthTaskDetails" class="health-disclosure">
+          <summary id="healthTaskSummary">Task activity</summary>
+          <p id="healthAssessment" class="health-activity-note">Reading activity signals…</p>
+          <div class="health-token-context"><span>Reported in 60 s <strong id="healthTotalRate">—</strong></span><span>Output tokens <strong id="healthOutputRate">—</strong></span></div>
+          <p id="healthLastActivity" class="health-subline">Activity pending sync</p>
+          <ul id="healthTaskList"></ul>
+        </details>
       </div>
+      <div class="health-checkbar"><div><p id="healthSchedule" class="health-subline" hidden></p><span id="healthCheckTime">Connection not checked</span><p id="healthCheckError" class="health-error" role="status" hidden></p></div><button id="healthCheckButton" type="button">Test again</button></div>
     </section>
     <section id="feedView" class="feed-view" aria-label="Tasks across projects">
       <nav class="filters" aria-label="Task views">
         <button data-filter="board" class="filter active" aria-pressed="true" title="Unread results from the last 24 hours, plus running and pending-reply tasks; unread results first within each project">Unread <span id="boardCount">0</span></button>
         <button data-filter="frequent" class="filter" aria-pressed="false" title="Rank by weighted successful Monkex opens in 7 days; read and runtime changes preserve order; include opens or runs within 72h and keep unread, pending-reply and running tasks">Frequent <span id="frequentCount">0</span></button>
         <button data-filter="recent" class="filter" aria-pressed="false" title="Conversations successfully opened from Monkex, newest open first; one row per conversation, with no four-row limit">Recent opens <span id="recentCount">0</span></button>
+        <div id="searchBar" class="search-bar" role="search" hidden>
+          <input id="taskSearch" type="search" aria-label="Find a chat or project" placeholder="Find chats or projects in this source" autocomplete="off" spellcheck="false">
+          <span id="matchCount" role="status"></span>
+          <button type="button" id="closeSearch" aria-label="Close search">×</button>
+        </div>
+        <button type="button" id="startSearch" class="quick-action" title="Find a chat or project (⌘K)" aria-label="Find a chat or project" aria-keyshortcuts="Meta+k Control+k" aria-controls="searchBar" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.4" cy="8.4" r="5.7"/><path d="M12.8 12.8 17 17"/></svg>
+        </button>
+        <button type="button" id="previousTask" class="quick-action" title="Previous chat" aria-label="Previous chat" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4-4.5 4.5L7 13M3 8.5h9a5 5 0 0 1 5 5v2.5"/></svg>
+        </button>
       </nav>
       <div id="taskList" class="task-list" aria-label="Task list"><p class="empty-note">Loading recent tasks…</p></div>
       <span id="syncLabel" class="sr-only" aria-live="off"></span>
@@ -155,6 +202,7 @@
       }, 6000);
     })();
   </script>
+  <script src="/shell/orchard.js" defer></script>
   <script src="/shell/en/banana-tree.js" defer></script>
   <script src="/shell/en/read-play.js" defer></script>
   <script src="/shell/en/task-navigation.js" defer></script>

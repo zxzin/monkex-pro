@@ -1,4 +1,4 @@
-const englishSystemMessage=value=>[["\u8bf7\u5728 macOS\u300c\u7cfb\u7edf\u8bbe\u7f6e \u2192 \u9690\u79c1\u4e0e\u5b89\u5168\u6027 \u2192 \u8f85\u52a9\u529f\u80fd\u300d\u4e2d\u5141\u8bb8 Monkex \u8bfb\u53d6 Antigravity \u4fa7\u680f\u3002","Allow Monkex in macOS System Settings \u203a Privacy & Security \u203a Accessibility to read the Antigravity sidebar."],["\u68c0\u6d4b\u5230\u591a\u4e2a WorkBuddy \u8d26\u53f7\uff0c\u8bf7\u7528 MONKEX_WORKBUDDY_USER_ID \u6307\u5b9a\u672c\u6b21\u67e5\u770b\u7684\u8d26\u53f7","Multiple WorkBuddy accounts found. Select an account using MONKEX_WORKBUDDY_USER_ID"],["\u8bf7\u5b89\u88c5\u5e76\u767b\u5f55 Codex\uff1b\u627e\u4e0d\u5230\u7a0b\u5e8f\u65f6\u8bbe\u7f6e MONKEX_CODEX_PATH \u540e\u91cd\u542f Monkex","Install and sign in to Codex. If it cannot be found, set MONKEX_CODEX_PATH and restart Monkex."],["\u8bf7\u5148\u5b89\u88c5\u5e76\u767b\u5f55 Codex\uff1b\u53ef\u901a\u8fc7 MONKEX_CODEX_PATH \u6307\u5b9a Codex \u53ef\u6267\u884c\u6587\u4ef6","Install and sign in to Codex. Use MONKEX_CODEX_PATH for a nonstandard executable location."],["WorkBuddy \u6570\u636e\u683c\u5f0f\u5df2\u53d8\u5316\uff0c\u8bf7\u66f4\u65b0 Monkex WorkBuddy","WorkBuddy storage changed. Update Monkex WorkBuddy"],["\u6b64\u7248\u672c\u7f3a\u5c11 Antigravity \u684c\u9762\u8bfb\u53d6\u7ec4\u4ef6\uff0c\u8bf7\u66f4\u65b0 Monkex\u3002","This build is missing the Antigravity desktop reader. Update Monkex."],["\u8be5\u5bf9\u8bdd\u5df2\u79fb\u51fa\u5f53\u524d\u4fa7\u680f\u3002\u8bf7\u5728 Antigravity \u5c55\u5f00\u9879\u76ee\u540e\u5237\u65b0\u3002","The conversation left the sidebar. Expand its project in Antigravity and refresh."],["\u8bf7\u5728 Antigravity \u6253\u5f00\u9879\u76ee\u4fa7\u680f\uff0c\u663e\u793a\u8981\u67e5\u770b\u7684\u5bf9\u8bdd\u3002","Open the project sidebar in Antigravity to show the conversation."],["\u6240\u9009 WorkBuddy \u8d26\u53f7\u6682\u65e0\u672c\u5730\u4efb\u52a1\uff0c\u8bf7\u6838\u5bf9\u8d26\u53f7\u540e\u5237\u65b0","No local tasks for the selected WorkBuddy account. Check the account and refresh"],["\u8bf7\u5148\u5b89\u88c5\u5e76\u767b\u5f55 WorkBuddy\uff0c\u5b8c\u6210\u4e00\u6b21\u672c\u5730\u4efb\u52a1\u540e\u5237\u65b0","Install and sign in to WorkBuddy, complete a local task, then refresh"],["Codex \u8fde\u63a5\u6682\u65f6\u4e2d\u65ad\uff0c\u6b63\u5728\u91cd\u8bd5\uff1b\u53ef\u70b9\u51fb\u91d1\u5e01\u91cd\u65b0\u8fde\u63a5","Codex connection interrupted. Retrying; click the coin to reconnect."],["\u5f53\u524d\u5e73\u53f0\u5c1a\u672a\u63a5\u5165 Antigravity \u684c\u9762\u5bf9\u8bdd\u3002","Antigravity desktop conversations are unavailable on this platform."],["WorkBuddy \u672c\u5730\u8bb0\u5f55\u6682\u4e0d\u53ef\u8bfb\uff0c\u8bf7\u70b9\u51fb\u91d1\u5e01\u5237\u65b0","Local WorkBuddy records unavailable. Click the coin to refresh"],["\u672a\u80fd\u5207\u6362\u5230 Antigravity \u7a97\u53e3\uff0c\u8bf7\u91cd\u8bd5\u3002","Could not activate the Antigravity window. Try again."],["\u6682\u65f6\u65e0\u6cd5\u8bfb\u53d6 Antigravity \u684c\u9762\u7a97\u53e3\u3002","Antigravity's desktop window is temporarily unavailable."],["Antigravity \u6ca1\u6709\u53ef\u8bfb\u53d6\u7684\u4efb\u52a1\u7a97\u53e3\u3002","No readable Antigravity task window is available."],["\u8bf7\u6253\u5f00 Antigravity \u684c\u9762\u5ba2\u6237\u7aef\u3002","Open the Antigravity desktop app."],["\u672a\u786e\u8ba4\u7a97\u53e3\u5df2\u5230\u8fbe\u8be5\u5bf9\u8bdd\uff0c\u672c\u6b21\u4e0d\u8ba1\u5165\u6253\u5f00\u8bb0\u5f55\u3002","The conversation could not be verified. This open was not recorded."],["WorkBuddy \u4efb\u52a1\u5df2\u53d8\u66f4\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5","WorkBuddy task changed. Refresh and retry"],["WorkBuddy \u5df2\u6253\u5f00\uff0c\u672a\u8bfb\u72b6\u6001\u6b63\u5728\u540c\u6b65","WorkBuddy opened. Unread state is syncing"],["Codex App Server \u521d\u59cb\u5316\u5931\u8d25","Codex App Server initialization failed."],["Codex App Server \u8fde\u63a5\u5df2\u5173\u95ed","Codex App Server connection closed."],["WorkBuddy \u63d0\u9192\u5df2\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u67e5\u770b","WorkBuddy reminder changed. Check again"],["WorkBuddy \u7ed3\u679c\u5df2\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u67e5\u770b","WorkBuddy result changed. Check again"],["Codex App Server \u5df2\u5173\u95ed","Codex App Server is closed."],["Codex App Server \u672a\u8fd0\u884c","Codex App Server is not running."],["WorkBuddy \u672c\u5730\u8bb0\u5f55\u6682\u4e0d\u53ef\u8bfb","Local WorkBuddy records unavailable"],["WorkBuddy \u4efb\u52a1 ID \u65e0\u6548","Invalid WorkBuddy task ID"],["\u8be5\u5bf9\u8bdd\u5165\u53e3\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002","The conversation entry changed. Refresh and try again."],["\u5bf9\u8bdd\u5df2\u53d8\u66f4\uff0c\u8bf7\u5237\u65b0\u53cd\u91cd\u529b\u5217\u8868\u3002","The conversation changed. Refresh the Antigravity list."],["\u672c\u673a\u5de5\u4f5c\u5206\u8eab\u670d\u52a1\u53d1\u751f\u5185\u90e8\u9519\u8bef","The local Monkex service encountered an internal error."],["\u4ec5\u63a5\u53d7\u672c\u673a\u5de5\u4f5c\u5206\u8eab\u7a97\u53e3\u7684\u8bf7\u6c42","Only local Monkex window requests are accepted."],["\u8bf7\u6c42\u5fc5\u987b\u662f JSON \u5bf9\u8c61","The request must be a JSON object."],["\u5de5\u4f5c\u5206\u8eab\u58f3\u5b50\u72b6\u6001\u7248\u672c\u4e0d\u517c\u5bb9","Incompatible Monkex state version."],["Monkex \u83dc\u5355\u72b6\u6001\u635f\u574f","Monkex menu state is damaged"],["\u6682\u65f6\u65e0\u6cd5\u5b9a\u4f4d\u53cd\u91cd\u529b\u539f\u5bf9\u8bdd","Could not locate the original Antigravity conversation"],["\u53cd\u91cd\u529b\u5bf9\u8bdd\u7531\u539f\u5ba2\u6237\u7aef\u7ba1\u7406","Antigravity manages this conversation in its own app"],["\u5de5\u4f5c\u5206\u8eab\u58f3\u5b50\u72b6\u6001\u7ed3\u6784\u635f\u574f","Invalid Monkex state structure."],["Codex \u4efb\u52a1\u6570\u636e\u65e0\u6548","Invalid Codex task data."],["Monkex \u83dc\u5355\u4e0d\u53ef\u7528","Monkex menu is unavailable"],["Codex \u8bf7\u6c42\u8d85\u65f6\uff1a","Codex request timed out: "],["\u5f53\u524d\u5b9e\u4f8b\u672a\u542f\u7528\u53cd\u91cd\u529b","Antigravity is disabled in this instance"],["\u8bf7\u6c42 JSON \u65e0\u6548","Invalid JSON request."],["\u5de5\u4f5c\u5206\u8eab\u58f3\u5b50\u72b6\u6001\u635f\u574f","Monkex state is damaged."],["\u6b64\u5bf9\u8bdd\u6807\u8bc6\u65e0\u6548\u3002","Invalid conversation ID."],["\u8bf7\u6c42\u6765\u6e90\u6821\u9a8c\u5931\u8d25","Request origin verification failed."],["\u4efb\u52a1 ID \u65e0\u6548","Invalid task ID."],["\u8bf7\u6c42\u957f\u5ea6\u65e0\u6548","Invalid request length."],["\u8bf7\u6c42\u5185\u5bb9\u8fc7\u5927","Request too large."],["\u8d44\u6e90\u8def\u5f84\u65e0\u6548","Invalid resource path."],["\u8fd4\u56de\u7ed3\u679c\u65e0\u6548","Invalid response"],["\u7a97\u53e3\u6a21\u5f0f\u65e0\u6548","Invalid window mode"],["\u62d6\u52a8\u4f4d\u79fb\u65e0\u6548","Invalid drag displacement"],["\u63a5\u53e3\u4e0d\u5b58\u5728","Endpoint not found."],["\u8d44\u6e90\u4e0d\u5b58\u5728","Resource not found."],["\u5b9a\u4f4d\u539f\u4efb\u52a1","Locate original task"],["\u5931\u8d25\uff1a"," failed: "]].reduce((message,[from,to])=>message.split(from).join(to),String(value||''));
+const englishSystemMessage=value=>[["\u8bf7\u5728 macOS\u300c\u7cfb\u7edf\u8bbe\u7f6e \u2192 \u9690\u79c1\u4e0e\u5b89\u5168\u6027 \u2192 \u8f85\u52a9\u529f\u80fd\u300d\u4e2d\u5141\u8bb8 Monkex \u8bfb\u53d6 Antigravity \u4fa7\u680f\u3002","Allow Monkex in macOS System Settings \u203a Privacy & Security \u203a Accessibility to read the Antigravity sidebar."],["\u68c0\u6d4b\u5230\u591a\u4e2a WorkBuddy \u8d26\u53f7\uff0c\u8bf7\u7528 MONKEX_WORKBUDDY_USER_ID \u6307\u5b9a\u672c\u6b21\u67e5\u770b\u7684\u8d26\u53f7","Multiple WorkBuddy accounts found. Select an account using MONKEX_WORKBUDDY_USER_ID"],["\u8bf7\u5b89\u88c5\u5e76\u767b\u5f55 Codex\uff1b\u627e\u4e0d\u5230\u7a0b\u5e8f\u65f6\u8bbe\u7f6e MONKEX_CODEX_PATH \u540e\u91cd\u542f Monkex","Install and sign in to Codex. If it cannot be found, set MONKEX_CODEX_PATH and restart Monkex."],["\u8bf7\u5148\u5b89\u88c5\u5e76\u767b\u5f55 Codex\uff1b\u53ef\u901a\u8fc7 MONKEX_CODEX_PATH \u6307\u5b9a Codex \u53ef\u6267\u884c\u6587\u4ef6","Install and sign in to Codex. Use MONKEX_CODEX_PATH for a nonstandard executable location."],["WorkBuddy \u6570\u636e\u683c\u5f0f\u5df2\u53d8\u5316\uff0c\u8bf7\u66f4\u65b0 Monkex WorkBuddy","WorkBuddy storage changed. Update Monkex WorkBuddy"],["\u6b64\u7248\u672c\u7f3a\u5c11 Antigravity \u684c\u9762\u8bfb\u53d6\u7ec4\u4ef6\uff0c\u8bf7\u66f4\u65b0 Monkex\u3002","This build is missing the Antigravity desktop reader. Update Monkex."],["\u6682\u65f6\u65e0\u6cd5\u8bc6\u522b Antigravity \u5f53\u524d\u4fa7\u680f\uff0c\u8bf7\u6253\u5f00\u4efb\u52a1\u5217\u8868\u540e\u91cd\u8bd5\u3002","Show the current Antigravity task list, then try again."],["\u8be5\u5bf9\u8bdd\u5df2\u79fb\u51fa\u5f53\u524d\u4fa7\u680f\u3002\u8bf7\u5728 Antigravity \u5c55\u5f00\u9879\u76ee\u540e\u5237\u65b0\u3002","The conversation left the sidebar. Expand its project in Antigravity and refresh."],["\u8bf7\u5c06 Antigravity \u5bf9\u8bdd\u7a97\u53e3\u4ece\u6700\u5c0f\u5316\u6062\u590d\u5230\u524d\u53f0\u540e\u91cd\u8bd5\u3002","Restore the minimized Antigravity window and retry."],["\u8bf7\u5728 Antigravity \u6253\u5f00\u9879\u76ee\u4fa7\u680f\uff0c\u663e\u793a\u8981\u67e5\u770b\u7684\u5bf9\u8bdd\u3002","Open the project sidebar in Antigravity to show the conversation."],["\u8bf7\u5173\u95ed Antigravity \u8bbe\u7f6e\u9875\uff0c\u56de\u5230\u5bf9\u8bdd\u7a97\u53e3\u540e\u91cd\u8bd5\u3002","Close Antigravity settings, return to your conversations, then retry."],["\u6240\u9009 WorkBuddy \u8d26\u53f7\u6682\u65e0\u672c\u5730\u4efb\u52a1\uff0c\u8bf7\u6838\u5bf9\u8d26\u53f7\u540e\u5237\u65b0","No local tasks for the selected WorkBuddy account. Check the account and refresh"],["\u68c0\u6d4b\u5230\u591a\u4e2a\u53cd\u91cd\u529b\u5ba2\u6237\u7aef\u6765\u6e90\uff0c\u8bf7\u53ea\u4fdd\u7559\u5f53\u524d\u8d26\u53f7\u7684\u7a97\u53e3\u540e\u91cd\u8bd5\u3002","Multiple Antigravity clients are open. Keep only this account\u2019s windows, then retry."],["\u672a\u786e\u8ba4\u53cd\u91cd\u529b\u7a97\u53e3\u5df2\u5230\u8fbe\u8be5\u5bf9\u8bdd\uff0c\u8bf7\u91cd\u8bd5\u3002\u672c\u6b21\u4e0d\u8ba1\u5165\u6253\u5f00\u8bb0\u5f55\u3002","The Antigravity conversation could not be verified. This open was not recorded. Retry."],["\u8bf7\u5148\u5b89\u88c5\u5e76\u767b\u5f55 WorkBuddy\uff0c\u5b8c\u6210\u4e00\u6b21\u672c\u5730\u4efb\u52a1\u540e\u5237\u65b0","Install and sign in to WorkBuddy, complete a local task, then refresh"],["Codex \u8fde\u63a5\u6682\u65f6\u4e2d\u65ad\uff0c\u6b63\u5728\u91cd\u8bd5\uff1b\u53ef\u70b9\u51fb\u91d1\u5e01\u91cd\u65b0\u8fde\u63a5","Codex connection interrupted. Retrying; click the coin to reconnect."],["\u5f53\u524d\u5e73\u53f0\u5c1a\u672a\u63a5\u5165 Antigravity \u684c\u9762\u5bf9\u8bdd\u3002","Antigravity desktop conversations are unavailable on this platform."],["WorkBuddy \u672c\u5730\u8bb0\u5f55\u6682\u4e0d\u53ef\u8bfb\uff0c\u8bf7\u70b9\u51fb\u91d1\u5e01\u5237\u65b0","Local WorkBuddy records unavailable. Click the coin to refresh"],["\u672a\u80fd\u5207\u6362\u5230 Antigravity \u7a97\u53e3\uff0c\u8bf7\u91cd\u8bd5\u3002","Could not activate the Antigravity window. Try again."],["\u6682\u65f6\u65e0\u6cd5\u8bfb\u53d6 Antigravity \u684c\u9762\u7a97\u53e3\u3002","Antigravity's desktop window is temporarily unavailable."],["Antigravity \u6ca1\u6709\u53ef\u8bfb\u53d6\u7684\u4efb\u52a1\u7a97\u53e3\u3002","No readable Antigravity task window is available."],["\u8bf7\u6253\u5f00 Antigravity \u684c\u9762\u5ba2\u6237\u7aef\u3002","Open the Antigravity desktop app."],["\u672a\u786e\u8ba4\u7a97\u53e3\u5df2\u5230\u8fbe\u8be5\u5bf9\u8bdd\uff0c\u672c\u6b21\u4e0d\u8ba1\u5165\u6253\u5f00\u8bb0\u5f55\u3002","The conversation could not be verified. This open was not recorded."],["WorkBuddy \u4efb\u52a1\u5df2\u53d8\u66f4\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5","WorkBuddy task changed. Refresh and retry"],["WorkBuddy \u5df2\u6253\u5f00\uff0c\u672a\u8bfb\u72b6\u6001\u6b63\u5728\u540c\u6b65","WorkBuddy opened. Unread state is syncing"],["Codex App Server \u521d\u59cb\u5316\u5931\u8d25","Codex App Server initialization failed."],["Codex App Server \u8fde\u63a5\u5df2\u5173\u95ed","Codex App Server connection closed."],["\u8bf7\u5207\u6362\u5230 Antigravity \u4e3b\u7a97\u53e3\u3002","Switch to the main Antigravity window."],["\u53cd\u91cd\u529b\u7a97\u53e3\u54cd\u5e94\u8d85\u65f6\uff0c\u8bf7\u5207\u56de\u5bf9\u8bdd\u7a97\u53e3\u540e\u91cd\u8bd5\u3002","Antigravity timed out. Return to the chat window and retry."],["WorkBuddy \u63d0\u9192\u5df2\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u67e5\u770b","WorkBuddy reminder changed. Check again"],["WorkBuddy \u7ed3\u679c\u5df2\u66f4\u65b0\uff0c\u8bf7\u91cd\u65b0\u67e5\u770b","WorkBuddy result changed. Check again"],["Codex App Server \u5df2\u5173\u95ed","Codex App Server is closed."],["Codex App Server \u672a\u8fd0\u884c","Codex App Server is not running."],["WorkBuddy \u672c\u5730\u8bb0\u5f55\u6682\u4e0d\u53ef\u8bfb","Local WorkBuddy records unavailable"],["WorkBuddy \u4efb\u52a1 ID \u65e0\u6548","Invalid WorkBuddy task ID"],["\u8be5\u5bf9\u8bdd\u5165\u53e3\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5\u3002","The conversation entry changed. Refresh and try again."],["\u5bf9\u8bdd\u5df2\u53d8\u66f4\uff0c\u8bf7\u5237\u65b0\u53cd\u91cd\u529b\u5217\u8868\u3002","The conversation changed. Refresh the Antigravity list."],["\u672c\u673a\u5de5\u4f5c\u5206\u8eab\u670d\u52a1\u53d1\u751f\u5185\u90e8\u9519\u8bef","The local Monkex service encountered an internal error."],["\u4ec5\u63a5\u53d7\u672c\u673a\u5de5\u4f5c\u5206\u8eab\u7a97\u53e3\u7684\u8bf7\u6c42","Only local Monkex window requests are accepted."],["\u8bf7\u6c42\u5fc5\u987b\u662f JSON \u5bf9\u8c61","The request must be a JSON object."],["\u5de5\u4f5c\u5206\u8eab\u58f3\u5b50\u72b6\u6001\u7248\u672c\u4e0d\u517c\u5bb9","Incompatible Monkex state version."],["Monkex \u83dc\u5355\u72b6\u6001\u635f\u574f","Monkex menu state is damaged"],["\u6682\u65f6\u65e0\u6cd5\u5b9a\u4f4d\u53cd\u91cd\u529b\u539f\u5bf9\u8bdd","Could not locate the original Antigravity conversation"],["\u53cd\u91cd\u529b\u5bf9\u8bdd\u7531\u539f\u5ba2\u6237\u7aef\u7ba1\u7406","Antigravity manages this conversation in its own app"],["\u5de5\u4f5c\u5206\u8eab\u58f3\u5b50\u72b6\u6001\u7ed3\u6784\u635f\u574f","Invalid Monkex state structure."],["Codex \u4efb\u52a1\u6570\u636e\u65e0\u6548","Invalid Codex task data."],["Monkex \u83dc\u5355\u4e0d\u53ef\u7528","Monkex menu is unavailable"],["Codex \u8bf7\u6c42\u8d85\u65f6\uff1a","Codex request timed out: "],["\u5f53\u524d\u5b9e\u4f8b\u672a\u542f\u7528\u53cd\u91cd\u529b","Antigravity is disabled in this instance"],["\u8bf7\u6c42 JSON \u65e0\u6548","Invalid JSON request."],["\u5de5\u4f5c\u5206\u8eab\u58f3\u5b50\u72b6\u6001\u635f\u574f","Monkex state is damaged."],["\u6b64\u5bf9\u8bdd\u6807\u8bc6\u65e0\u6548\u3002","Invalid conversation ID."],["\u8bf7\u6c42\u6765\u6e90\u6821\u9a8c\u5931\u8d25","Request origin verification failed."],["\u4efb\u52a1 ID \u65e0\u6548","Invalid task ID."],["\u8bf7\u6c42\u957f\u5ea6\u65e0\u6548","Invalid request length."],["\u8bf7\u6c42\u5185\u5bb9\u8fc7\u5927","Request too large."],["\u8d44\u6e90\u8def\u5f84\u65e0\u6548","Invalid resource path."],["\u8fd4\u56de\u7ed3\u679c\u65e0\u6548","Invalid response"],["\u7a97\u53e3\u6a21\u5f0f\u65e0\u6548","Invalid window mode"],["\u62d6\u52a8\u4f4d\u79fb\u65e0\u6548","Invalid drag displacement"],["\u63a5\u53e3\u4e0d\u5b58\u5728","Endpoint not found."],["\u8d44\u6e90\u4e0d\u5b58\u5728","Resource not found."],["\u5b9a\u4f4d\u539f\u4efb\u52a1","Locate original task"],["\u5931\u8d25\uff1a"," failed: "]].reduce((message,[from,to])=>message.split(from).join(to),String(value||''));
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const state = {
@@ -7,11 +7,12 @@ const state = {
   petMode: params.get("pet") === "1", petExpanded: false,
   mode: "compact", pinned: localStorage.getItem("twin-pinned") === "true",
   connected: false, refreshing: false, listBusy: false, queuedRender: false, viewRevision: 0,
+  searching:false, query:"", failedOpenId:null, healthRetryAt:0, healthTick:null,
   petInteractionTimer: null, petInteractionResolve: null, petInteractionToken: 0,
   petInteractionCooldownUntil: 0, boardSize: 0, autoCollapseTimer: null, hoverCollapseTimer: null,
   pointerInside: false, selectionRevision: 0, nativePointerInside: null,
   hoverExpandTimer: null, hoverPollTimer: null, hoverTrackingStopped: false, petDragging: false,
-  diagnostics: null, diagnosticsBusy: false, diagnosticsFailed: false, diagnosticsResetting: false, diagnosticsTimer: null, diagnosticsStopped: false,
+  diagnostics: null, diagnosticsRequest: null, diagnosticsFailed: false, diagnosticsResetting: false, diagnosticsTimer: null, diagnosticsStopped: false,
 };
 const PET_POSES = new Set(["idle", "hello", "peek", "nod"]);
 
@@ -111,7 +112,7 @@ function applyProvider(profile) {
   $("petQuota").firstElementChild.textContent="Unread";
 }
 function shortStatus(card) {
-  return {running:"Running",waiting:"Needs reply",pending:"Pending sync",unknown:"Unconfirmed",idle:"Idle",finished:"Finished",unread:"Completed",read:"Read",failed:"Failed"}[displayStatus(card)];
+  return {running:"Running",waiting:"Needs reply",pending:"Pending sync",unknown:"Unconfirmed",idle:"Idle",finished:"Finished",unread:"Completed",read:"Read",failed:"Failed",interrupted:"Stopped"}[displayStatus(card)];
 }
 function inputRequestState(card,now=Date.now()/1000) {
   const request=card.input_request;
@@ -137,7 +138,7 @@ function displayStatus(card) {
   const input=inputRequestState(card);
   if(input!=="none")return input;
   if(card.provider==="workbuddy"&&card.status==="waiting_user")return state.connected?"waiting":"pending";
-  if(card.provider==="workbuddy"&&card.status==="failed")return "failed";
+  if(card.status==="failed"||card.status==="interrupted")return card.status;
   if(card.provider==="workbuddy"&&card.status==="unknown")return "pending";
   const running=card.status==="running";
   if((running&&(!state.connected||card.sync_pending))||(card.status==="unknown"&&card.last_observed_status==="running"&&card.sync_pending))return "pending";
@@ -157,9 +158,9 @@ function taskRunState(card,now=Date.now()/1000) {
   if(displayStatus(card)==="pending"||runtime.observation_available===false)return {label:"Pending sync",hint:"Runtime records are pending sync; the last task state is retained"};
   const age=Number.isFinite(runtime.activity_at)?now-runtime.activity_at:null;
   const reportFresh=Number.isFinite(tokens.last_report_at)&&now-tokens.last_report_at<=60&&now-tokens.last_report_at>=-30;
-  if(reportFresh&&tokens.ready&&tokens.tokens_per_min>0)return {label:formatRate(tokens.tokens_per_min)+" t/min",hint:"Reported token usage over 60 seconds, including input, cache and output; this is a usage rate"};
   if(runtime.phase==="waiting_user")return {label:"Needs reply",hint:"Codex is waiting for your input. Open the original chat to reply."};
   if(runtime.pending_tools>0)return {label:age!==null&&age>=180?"Tool wait":"Tool call",hint:"A tool call has started without a completion record. Local Python and other tools may produce no new token reports"};
+  if(reportFresh&&tokens.ready&&tokens.tokens_per_min>0)return {label:formatRate(tokens.tokens_per_min)+" t/min",hint:"Reported token usage over 60 seconds, including input, cache and output; this is a usage rate"};
   if(age!==null&&age>=180)return {label:"Unconfirmed",hint:"No new activity for a while; the task may be reasoning or waiting. Check the original conversation"};
   if(runtime.phase==="starting")return {label:"Awaiting response",hint:"The turn has started; no first model or tool activity has been observed"};
   if(runtime.phase==="thinking")return {label:"Reasoning",hint:"The latest record is reasoning activity; usage reporting may lag"};
@@ -234,7 +235,18 @@ function subagentIndicator(card) {
 function updateTaskRow(button,card) {
   const status=displayStatus(card);
   const ag=card.provider==="antigravity",sourceLabel=ag?"Antigravity":state.provider?.label||"Codex";
+  const run=!ag&&["running","pending","waiting"].includes(status)?taskRunState(card):null;
+  const navigation=navigationUsage(card);
+  // Compare display fields, excluding collection timestamps and message bodies.
+  const key=JSON.stringify([sourceLabel,state.filter,state.sourceScope,state.searching,!!state.antigravity,
+    status,card.status,card.name,card.project_label,card.project_key,card.summary,card.can_open,card.sync_pending,
+    card.id===state.selectedThreadId,card.id===state.openingId,state.connected,card.subagents,run,navigation,
+    relativeTime(activityTime(card)),navigation?.last&&relativeTime(navigation.last),
+    state.filter==="frequent"&&state.provider?.id==="workbuddy"&&usageFrequency(card)]);
+  if(button.renderKey===key)return;
+  const ripened=button.dataset.status==="running"&&status==="unread";
   if(state.antigravity)button.dataset.origin=ag?"antigravity":"codex";
+  else delete button.dataset.origin;
   button.dataset.status=status;button.dataset.threadId=card.id;
   button.dataset.projectTone=projectTone(card);
   button.setAttribute("aria-pressed",String(card.id===state.selectedThreadId));
@@ -242,6 +254,7 @@ function updateTaskRow(button,card) {
   button.disabled=card.id===state.openingId||(ag&&(state.transportLost||card.can_open===false));
   button.title=card.name+" · "+shortStatus(card)+"\n"+(card.project_label||"")+" · "+relativeTime(activityTime(card))+"\n"+"Click to open in Codex".replace("Codex",sourceLabel);
   const icon=node("i","task-state");icon.setAttribute("aria-hidden","true");
+  if(ripened)icon.dataset.ripened="true";
   const copy=node("div","task-copy"),title=node("div","task-title-line");
   title.append(node("strong","",card.name));
   const subagents=subagentIndicator(card);
@@ -252,15 +265,17 @@ function updateTaskRow(button,card) {
     }
     button.title+="\n"+subagents.description;
   }
-  const badge=node("span",status==="waiting"?"input-bubble":"row-status",shortStatus(card));
+  const badge=node("span",status==="waiting"?"input-bubble":"row-status",card.id===state.openingId?"Opening…":shortStatus(card));
   if(status==="waiting")badge.title="Open Codex to reply; unread results stay unread.".replace("Codex",sourceLabel);
   title.append(badge);
   const meta=node("div","task-meta"),progress=node("span","stage",card.summary||card.project_label||"Task");
   progress.title=card.summary?"Latest progress · "+card.summary:"";
   const frequency=usageFrequency(card);
   if(state.antigravity&&state.sourceScope==="all")meta.append(node("span","source-tag",ag?"Antigravity":"Codex"));
-  if(state.filter==="frequent"&&state.provider?.id!=="workbuddy"){
-    const opened=navigationUsage(card),known=opened?.count>0;
+  if(state.searching){
+    if(card.summary&&card.project_label&&card.summary!==card.project_label)meta.append(node("span","search-project",card.project_label));
+  }else if(state.filter==="frequent"&&state.provider?.id!=="workbuddy"){
+    const opened=navigation,known=opened?.count>0;
     const count=node("span","frequency-count",known?(opened.complete?"":"At least ")+opened.count+" opens":opened?.last?"No opens in 7 days":"Not opened yet");
     count.title=opened?"Monkex opens in 7 days: "+opened.count+" times · Weighted score "+opened.score+"\nUnder 24h ×3, 1–3 days ×2, 3–7 days ×1; immediate repeat taps count once":"Open history pending sync";
     meta.append(count);button.title+="\n"+count.title;
@@ -271,16 +286,18 @@ function updateTaskRow(button,card) {
   }
   meta.append(progress);
   if(ag){
-    const time=state.filter==="recent"?navigationUsage(card)?.last:activityTime(card);
-    if(time)meta.append(node("time","",relativeTime(time)+(state.filter==="recent"?" opened":"")));
+    const recent=state.filter==="recent"&&!state.searching;
+    const time=recent?navigationUsage(card)?.last:activityTime(card);
+    if(time)meta.append(node("time","",relativeTime(time)+(recent?" opened":"")));
   }else if(status==="waiting"&&card.status!=="running"){
     const reply=node("span","row-input-hint",card.provider==="workbuddy"?"Reply":"Reply ↗");meta.append(reply);
   }else if(status==="running"||status==="pending"||status==="waiting"){
-    const observed=taskRunState(card),speed=node("span","row-rate");speed.title=observed.hint.replace(/Codex/g,state.provider?.label||"Codex");
+    const observed=run,speed=node("span","row-rate");speed.title=observed.hint.replace(/Codex/g,state.provider?.label||"Codex");
     const measured=observed.label.includes("t/min"),fan=node("span","token-fan mini-fan");renderTokenFan(fan,measured?card.tokens:null,card.status==="running"&&measured);
     speed.append(fan,node("span","",observed.label));meta.append(speed);
-  }else meta.append(node("time","",state.filter==="recent"&&state.provider?.id!=="workbuddy"?relativeTime(navigationUsage(card)?.last)+" opened":relativeTime(activityTime(card))));
+  }else meta.append(node("time","",!state.searching&&state.filter==="recent"&&state.provider?.id!=="workbuddy"?relativeTime(navigationUsage(card)?.last)+" opened":relativeTime(activityTime(card))));
   copy.append(title,meta);button.replaceChildren(icon,copy);
+  button.renderKey=key;
 }
 async function api(path, body) {
   const response = await fetch(path, {
@@ -293,6 +310,7 @@ async function api(path, body) {
 }
 function banner(message) {
   message=englishSystemMessage(message);
+  if($("systemBanner").hidden&&!message)return;
   $("systemBanner").textContent = (message || "").replace(/Codex/g,state.provider?.label||"Codex");
   $("systemBanner").hidden = !message;
   syncBoardSize();
@@ -311,13 +329,16 @@ function mode(value, options = {}) {
   cancelAutoCollapse();
   cancelHoverCollapse();
   cancelHoverExpand();
-  if(value==="collapsed"){state.readPlay?.suspend();setSourcePickerOpen(false);}
+  if(value==="collapsed"){state.readPlay?.suspend();setWardrobeOpen(false);setSourcePickerOpen(false);if(!$("runtimeHealth").hidden)setHealthExpanded(false);}
   state.petExpanded = value !== "collapsed";
   if (state.petExpanded) stopPetInteraction();
   document.documentElement.dataset.mode = value;
   $("petShell").hidden = !state.petMode || value !== "collapsed";
   $("appShell").hidden = state.petMode && value === "collapsed";
-  if(value==="compact")syncBoardSize(true,options.activate!==false);
+  if(value==="compact"){
+    if(state.queuedRender){updateCounts();renderList(true);}
+    syncBoardSize(true,options.activate!==false);
+  }
   else if(state.petMode)invokeDesktop("set_pet_view",{view:value,activate:false}).catch(e=>banner("Could not resize window: "+e));
 }
 function updateCounts() {
@@ -339,9 +360,10 @@ function updateCounts() {
   $("petQuota").dataset.state=quota.state;
   $("petQuota").title=$("weeklyQuota").title;
   if((!state.antigravity||workbuddy)&&$("sourcePicker").hidden===false)hideSourcePanel(workbuddy);
-  if(!workbuddy)renderQuotaDetails();
+  const visible=state.mode!=="collapsed"&&!document.hidden;
+  if(visible&&!workbuddy)renderQuotaDetails();
   const groups=boardSets();
-  if(state.antigravity&&!workbuddy)renderSourcePanel();
+  if(visible&&state.antigravity&&!workbuddy)renderSourcePanel();
   if(!workbuddy)renderQuotaFlow($("weeklyQuota"),groups.board.filter(t=>t.provider!=="antigravity"),quota);
   else{
     $("weeklyQuota").title="Refresh WorkBuddy tasks";
@@ -359,7 +381,11 @@ function updateCounts() {
   inputBubble.title=needsInput.length+" chats need your reply. Open in Codex.".replace("Codex",state.provider?.label||"Codex");
   inputBubble.setAttribute("aria-label",inputBubble.title);
   const unread=groups.board.filter(t=>displayStatus(t)==="unread").length;
-  $("boardCount").textContent=groups.board.length;
+  $("boardCount").textContent=state.antigravity&&state.sourceScope==="antigravity"&&!["available","partial"].includes(state.antigravity.state)?"—":groups.board.length;
+  const mood=groups.board.some(t=>displayStatus(t)==="waiting")?"waiting":groups.board.some(t=>displayStatus(t)==="failed")?"error":running?"working":unread?"ready":"rest";
+  $("greetMonkey").dataset.mood=mood;
+  $("petLauncher").dataset.mood=mood;
+  if(visible)renderShortcuts(groups.recent);
   $("recentCount").textContent=groups.recent.length;
   $("frequentCount").textContent=(groups.frequent.length||frequencyReady())?String(groups.frequent.length):"—";
   const treeConnected=state.connected||Boolean(state.sourceScope!=="codex"&&["available","partial"].includes(state.antigravity?.state));
@@ -527,6 +553,36 @@ function renderAgQuotaDetails(ag,now){
   }
 }
 function sourceOptions(){return Array.from(document.querySelectorAll("#sourceSwitch [role=menuitemradio]"));}
+function renderSourceHealth(scope){
+  const ag=state.antigravity,code=ag.code||ag.state;
+  const ready=["available","partial"].includes(ag.state);
+  const reason={
+    permission_required:"Antigravity needs access",settings_open:"Close Antigravity settings",window_ambiguous:"Keep only this account’s windows",
+    window_not_visible:"Restore Antigravity",bridge_timeout:"Antigravity timed out",sidebar_layout_changed:"Show the Antigravity task list",
+    sidebar_unavailable:"Expand the Antigravity sidebar",app_unavailable:"Start Antigravity",window_unavailable:"Open an Antigravity window",
+    client_window_unavailable:"Show Antigravity’s main window",helper_unavailable:"Update Monkex",unsupported:"Antigravity desktop reading is unavailable on this platform.",
+    loading:"Reading Antigravity conversations…"
+  }[code]||"Chats unavailable";
+  const health={codex:state.connected?"Online":"Pending sync",antigravity:ready?"Online":code==="permission_required"?"Access needed":reason,
+    all:state.connected&&ready?"Online":state.connected||ready?"Partial":"Pending sync"};
+  for(const option of sourceOptions()){
+    let label=option.querySelector(".source-health");
+    if(!label){label=node("span","source-health");option.append(label);}
+    label.textContent=health[option.dataset.scope];
+    label.dataset.ready=String(label.textContent==="Online");
+  }
+  const dot=$("connectionDot"),ok=scope==="all"?state.connected&&ready:scope==="codex"?state.connected:ready;
+  dot.dataset.connected=String(ok);
+  dot.dataset.partial=String(scope==="all"&&!ok&&(state.connected||ready));
+  dot.title=[scope!=="antigravity"?"Codex · "+health.codex:null,scope!=="codex"?"Antigravity · "+health.antigravity:null].filter(Boolean).join(" / ");
+  dot.setAttribute("aria-label",dot.title);
+  $("sourcePickerToggle").dataset.attention=String(!ok);
+  $("agRecovery").hidden=scope==="codex"||ready||state.transportLost||scope==="all"&&!ag.code&&ag.state!=="permission_required";
+  $("agReason").textContent=reason;
+  $("agSettings").hidden=code!=="permission_required";
+  if(code!=="permission_required")$("agGuide").hidden=true;
+  $("agRetry").hidden=["unsupported","loading","helper_unavailable"].includes(code);
+}
 function setSourcePickerOpen(open,focus){
   const menu=$("sourceSwitch"),toggle=$("sourcePickerToggle");
   if(menu.hidden===!open)return;
@@ -548,6 +604,7 @@ function selectSource(scope){
   $("taskList").scrollTop=0;updateCounts();renderList(true);
 }
 function hideSourcePanel(workbuddy){
+  delete $("connectionDot").dataset.partial;
   setSourcePickerOpen(false);
   $("sourcePicker").hidden=true;
   $("sourcePanel").hidden=true;
@@ -579,13 +636,8 @@ function renderSourcePanel(now=Date.now()/1000){
   boardTab.title=scope==="antigravity"?"Locally discovered Antigravity conversations, with status when available":scope==="all"?"Unread and active Codex tasks, plus recently active Antigravity conversations":"Unread results from the last 24 hours, plus running and pending-reply tasks; unread results first within each project";
   const ag=agQuotaModel(state.antigravity.quota,now),cx=weeklyQuotaState(state.weeklyUsage,now);
   const windows=codexQuotaResets(state.weeklyUsage,state.usageDetails,state.connected,now);
-  const agSynced=["available","partial"].includes(state.antigravity.state);
-  const inspected=state.connected||agSynced;
   const statusLabel=scope==="all"?"Codex / Antigravity":scope==="codex"?"Codex":"Antigravity";
-  const dot=$("connectionDot");
-  dot.dataset.connected=String(scope==="all"?inspected:scope==="codex"?state.connected:agSynced);
-  dot.title=statusLabel+" · "+(scope==="all"?("Codex "+(state.connected?"Synced":"Pending sync")+" · Antigravity "+(agSynced?"Synced":"Pending sync")):dot.dataset.connected==="true"?"Synced":"Pending sync");
-  dot.setAttribute("aria-label",dot.title);
+  renderSourceHealth(scope);
   $("viewHeading").title="Monkex · "+statusLabel;
   const codexOpen=scope==="all"&&open==="codex",agOpen=scope!=="codex"&&open==="antigravity";
   const details=$("quotaDetails"),panel=$("sourcePanel");
@@ -693,7 +745,12 @@ function setSourceDisclosure(source){
 function setHealthExpanded(expanded) {
   $("runtimeHealth").hidden=!expanded;
   $("runtimeHealthToggle").setAttribute("aria-expanded",String(expanded));
-  if(expanded){$("resetCardDetails").open=false;setQuotaResetExpanded(false);}
+  if(expanded){
+    $("resetCardDetails").open=false;setQuotaResetExpanded(false);
+    renderDiagnostics();
+    refreshDiagnostics();
+    $("runtimeHealthBody").scrollTop=0;
+  }else if(state.healthTick){clearTimeout(state.healthTick);state.healthTick=null;}
   syncBoardSize(false,false);
 }
 function renderQuotaDetails(now=Date.now()/1000) {
@@ -790,14 +847,19 @@ function healthConnectionTiers() {
     {min:0,max:59,key:"poor",label:"Poor",name:"Unstable connection",description:"Poor public connectivity raises the risk of waits or failures. Check the network or change routes, then verify recovery in a real task."}
   ];
 }
-function renderOperationalHealth(data,now) {
-  const fresh=!state.diagnosticsFailed&&data?.data_state==="current"&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
-  const value=fresh?data?.operational:null;
+// The snapshot owns all observations, including busy/blocked. A current
+// snapshot can still carry a stale task feed alongside fresh public probes.
+function currentDiagnostics(now=Date.now()/1000) {
+  const data=state.diagnostics;
+  return !state.diagnosticsFailed&&Number.isFinite(data?.observed_at)&&Math.abs(now-data.observed_at)<=30?data:null;
+}
+function renderOperationalHealth(data) {
+  const value=data?.data_state==="current"?data.operational:null;
   const states={active:["Active","ok"],tool_running:["Tool call","ok"],waiting_user:["Needs reply","notice"],quiet:["Unconfirmed","notice"],waiting:["Awaiting response","notice"],error:["Issue","warning"],unknown:["Unconfirmed","unknown"],idle:["Idle","unknown"]};
   const selected=states[value?.state]||states.unknown;
   let [label,level]=selected;
   if(value?.state==="tool_running"&&value.level!=="ok"){label="Tool wait";level="notice";}
-  const reasons={active:"Recent task activity was observed.",tool_running:"A tool call was observed; awaiting its completion record.",tool_wait:"Some tools have not returned for a while. Check the original conversation; continued execution is unconfirmed.",quiet:"Some tasks have had no new activity for a while. Check their original conversations.",awaiting_response:"Tasks have started; their first model or tool response has not been observed.",recent_connection_error:"A recent turn recorded a connection failure. Check the original conversation; no reconnect was performed here.",recent_task_error:"A recent turn recorded an execution error. Check the original conversation for its cause.",activity_unconfirmed:"Some task records are unavailable; waiting for confirmation.",sync_unavailable:"Runtime records are pending sync; previous task cards are retained.",idle:"No tasks are running; check the connection when needed."};
+  const reasons={active:"Recent task activity detected.",tool_running:"A tool call was observed; awaiting its completion record.",tool_wait:"Some tools have not returned for a while. Check the original conversation; continued execution is unconfirmed.",quiet:"No recent activity. Check the conversation.",awaiting_response:"Tasks have started; their first model or tool response has not been observed.",recent_connection_error:"A recent turn recorded a connection failure. Check the original conversation; no reconnect was performed here.",recent_task_error:"A recent turn recorded an execution error. Check the original conversation for its cause.",activity_unconfirmed:"Some task records are unavailable; waiting for confirmation.",sync_unavailable:"Runtime records are pending sync; previous task cards are retained.",idle:"No tasks are running; check the connection when needed."};
   reasons.awaiting_user_input="Codex needs your reply. Open the original chat; this is an input request.";
   const reason=reasons[value?.code]||reasons.sync_unavailable;
   const affected=Number.isInteger(value?.affected_tasks)&&value.affected_tasks>0?value.affected_tasks:0;
@@ -810,20 +872,23 @@ function renderOperationalHealth(data,now) {
   const alert=$("healthRuntimeAlert");alert.dataset.level=level;
   alert.hidden=level==="ok"||value?.state==="idle";
   const scoreLabel="Public connection · "+$("healthScoreValue").textContent+" · "+$("healthBadgeTier").textContent;
-  badge.setAttribute("aria-label",scoreLabel+" · Codex health · "+label);
-  badge.title=scoreLabel+"\n"+"Codex health · "+label+"\n"+reason;
+  badge.setAttribute("aria-label",scoreLabel+" · Codex tasks · "+label);
+  badge.title=scoreLabel+"\n"+"Codex tasks · "+label+"\n"+reason;
 }
-function renderHealthScore(data,now=Date.now()/1000) {
-  const score=data?.score||{},network=data?.network||{};
-  const current=!state.diagnosticsFailed&&!state.diagnosticsResetting&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
-  const stale=!state.diagnosticsResetting&&(score.grade==="stale"||(network.stale===true&&Number.isFinite(network.checked_at)));
+function renderHealthScore(data) {
+  const current=Boolean(data)&&!state.diagnosticsResetting;
+  const score=current&&data.score||{},network=current&&data.network||{};
+  const stale=score.grade==="stale"||(network.stale===true&&Number.isFinite(network.checked_at));
   const valid=current&&!stale&&["good","fair","poor"].includes(score.grade)&&Number.isFinite(score.value)&&score.value>=0&&score.value<=100;
   const grade=stale?"stale":valid?score.grade:"collecting";
   const confidence=valid?{provisional:"Preliminary",short_check:"Short check"}[score.confidence]||"Preliminary":stale?"Retest needed":current||state.diagnosticsResetting?"Sampling":"Pending sync";
   const tiers=healthConnectionTiers(),rounded=valid?Math.round(score.value):null;
   const tier=valid?tiers.find(item=>rounded>=item.min&&rounded<=item.max):null;
   $("healthFace").dataset.expression=tier?tier.key:"unknown";
-  $("healthScoreValue").textContent=valid?Math.round(score.value)+" /100":"—";
+  const reading=$("healthScoreValue");
+  reading.textContent=valid?String(rounded):"—";
+  if(valid)reading.append(node("small",""," /100"));
+  $("runtimeHealth").dataset.tier=tier?.key||"unknown";
   $("healthBadgeValue").textContent=valid?String(Math.round(score.value)):"—";
   $("healthBadgeTier").textContent=tier?tier.label:stale?"Retest":confidence==="Pending sync"?"Syncing":confidence;
   $("healthTierName").textContent=tier?tier.name:stale?"Samples expired":"Awaiting score";
@@ -838,17 +903,17 @@ function renderHealthScore(data,now=Date.now()/1000) {
   $("healthConnectionConfidence").textContent=confidence;
   const reasons={collecting:"Building a baseline for this node. Several rounds are needed before scoring.",stale:"These samples have expired. Retest the current node."};
   const noteLabels={partial_coverage:"Service coverage is incomplete.",insufficient_rounds:"More independent rounds are needed.",runtime_unconfirmed:"Actual Codex responses remain unverified.",runtime_quiet:"Some running tasks have no recent activity.",missing_latency:"Latency data is insufficient.",failed_latency_floor:"Failed requests are included in latency scoring.",http_restricted:"The endpoint restricts access. Use this as a path reference.",unexpected_response:"The endpoint returned an unexpected response.",service_failures:"Some service connection checks failed.",codex_recent_failures:"Recent Codex path checks failed.",official_codex_degraded:"Official status reports degraded Codex performance.",official_codex_outage:"Official status reports a Codex outage.",official_other_notice:"Official status reports issues in other services.",official_status_unknown:"Official status is unavailable.",short_check_only:"A short check reflects this moment. Keep observing."};
-  const notes=Array.isArray(score.notes)?score.notes:[];
+  const notes=!stale&&Array.isArray(score.notes)?score.notes:[];
   const priority=["official_codex_outage","official_codex_degraded","codex_recent_failures","service_failures","http_restricted","unexpected_response","partial_coverage","insufficient_rounds","missing_latency","runtime_quiet","runtime_unconfirmed","official_status_unknown"];
   const reasonCode=priority.find(code=>notes.includes(code));
   $("healthScoreReason").textContent=(current&&reasonCode?noteLabels[reasonCode]+" ":"")+(tier?tier.description:current||state.diagnosticsResetting||stale?reasons[grade]:"Reading the current path score…");
   const count=Number.isInteger(score.sample_count)&&score.sample_count>=0?score.sample_count:0;
   const rounds=Number.isInteger(network.rounds_completed)?network.rounds_completed:Number.isInteger(score.round_count)?score.round_count:0;
   const planned=Number.isInteger(network.rounds_planned)&&network.rounds_planned>0?network.rounds_planned:6;
-  const progress=state.diagnosticsResetting?"Starting a fresh sample session":"Public path · "+rounds+"/"+planned+" rounds · "+count+" samples";
-  $("healthScoreProgress").textContent=progress+(network.node_changed_at?" · Samples reset":"");
+  $("healthScoreProgress").textContent=state.diagnosticsResetting?"Starting a fresh sample session":!current?"Pending sync":
+    "Public path · "+rounds+"/"+planned+" rounds · "+count+" samples"+(network.node_changed_at?" · Samples reset":"")+(stale&&rounds?" · Old data":"");
   $("healthScoreProgress").title=notes.map(code=>noteLabels[code]).filter(Boolean).join("\n");
-  $("healthRouteNote").hidden=!(network.exit_observed===false&&Number.isFinite(network.checked_at));
+  $("healthRouteNote").hidden=stale||!(network.exit_observed===false&&Number.isFinite(network.checked_at));
   $("healthRouteNote").textContent="Exit unconfirmed. Retest after switching nodes.";
   if(score.components&&valid)$("healthScoreValue").title+="\n"+"Reliability "+formatRate(score.components.reliability)+"/60 · "+"Latency "+formatRate(score.components.latency)+"/25 · "+"Stability "+formatRate(score.components.stability)+"/15";
   for(const [key,id,suffix]of [["success_percent","healthSuccessRate","%"],["p50_ms","healthP50"," ms"],["p95_ms","healthP95"," ms"],["jitter_ms","healthJitter"," ms"]]){
@@ -857,7 +922,7 @@ function renderHealthScore(data,now=Date.now()/1000) {
 }
 function renderHealthExit(data,now) {
   const network=data?.network||{},exit=network.exit||{};
-  const current=!state.diagnosticsFailed&&!state.diagnosticsResetting&&data?.data_state==="current"&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
+  const current=!state.diagnosticsResetting&&data?.data_state==="current";
   const fresh=value=>current&&!network.stale&&Number.isFinite(value.checked_at)&&now-value.checked_at>=-30&&now-value.checked_at<=300;
   const exitFresh=fresh(exit)&&exit.state==="observed";
   const country=exitFresh&&/^[A-Z]{2}$/.test(exit.country_code||"")?exit.country_code:null;
@@ -867,21 +932,33 @@ function renderHealthExit(data,now) {
   $("healthExitInfo").title="The public probe's exit may differ from Codex's actual path.";
   $("healthExitRegion").title=exitFresh&&/^[A-Z]{3}$/.test(exit.edge_code||"")?"Service edge "+exit.edge_code:"";
 }
+function updateCheckButton(data=currentDiagnostics()){
+  const network=data?.network,button=$("healthCheckButton");
+  const left=network?Math.max(0,Math.ceil(((state.healthRetryAt||0)-Date.now())/1000)):0;
+  const busy=Boolean(state.diagnosticsResetting||network?.checking);
+  button.disabled=Boolean(busy||network?.blocked||left);
+  button.setAttribute("aria-busy",String(busy));
+  button.textContent=busy?"Testing…":left?left+"s to retry":"Test again";
+  if(state.healthTick)clearTimeout(state.healthTick);
+  state.healthTick=null;
+  if(left&&!state.diagnosticsStopped&&!$("runtimeHealth").hidden&&!document.hidden)state.healthTick=setTimeout(updateCheckButton,1000);
+}
 function renderDiagnostics(now=Date.now()/1000) {
   const panel=$("runtimeHealth");if(!panel)return;
-  const data=state.diagnostics,activity=data?.activity||{},assessment=data?.assessment||{};
-  const fresh=!state.diagnosticsFailed&&data?.data_state==="current"&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
-  renderHealthScore(data,now);
-  renderOperationalHealth(data,now);
+  const data=currentDiagnostics(now),activity=data?.activity||{},assessment=data?.assessment||{};
+  const fresh=data?.data_state==="current";
+  renderHealthScore(data);
+  renderOperationalHealth(data);
+  if(panel.hidden||document.hidden)return;
   renderHealthExit(data,now);
-  const explanations={sync_unavailable:"Activity data is unavailable. Wait for sync before assessing progress.",idle:"No tasks are running. You can check the connection on demand.",network_unavailable:"Public connection checks failed. Check the network or proxy and retry.",openai_path:"Public internet is reachable; the OpenAI path is slow or failed. Try another route and recheck.",connection_slow:"This public connection check was slow. Recheck and compare task activity.",reference_path:"The public reference check failed; the OpenAI path is reachable. Check again to compare.",endpoint_response:"The connection succeeded, but the public endpoint returned an HTTP restriction or error. Check its status code; this result describes only the probe endpoint.",service_notice:"The official status reports a disruption that may affect some tasks.",quiet:"Some tasks have been quiet for a while. Compare connection checks and official status.",active:"Recent activity detected. Compare output reports and task events to assess progress.",waiting:"Running tasks have no new reports yet. They may be reasoning, using tools or awaiting a response."};
+  const explanations={sync_unavailable:"Activity data is unavailable. Wait for sync before assessing progress.",idle:"No tasks are running. You can check the connection on demand.",network_unavailable:"Public connection checks failed. Check the network or proxy and retry.",openai_path:"Some OpenAI endpoints failed. Check your connection and retest.",connection_slow:"This public connection check was slow. Recheck and compare task activity.",reference_path:"The public reference check failed; the OpenAI path is reachable. Check again to compare.",endpoint_response:"The connection succeeded, but the public endpoint returned an HTTP restriction or error. Check its status code; this result describes only the probe endpoint.",service_notice:"The official status reports a disruption that may affect some tasks.",quiet:"Some tasks have been quiet for a while. Compare connection checks and official status.",active:"Recent activity detected. Compare output reports and task events to assess progress.",waiting:"Running tasks have no new reports yet. They may be reasoning, using tools or awaiting a response."};
   Object.assign(explanations,{tool_running:"Tool calls are pending. Their execution may produce no new tokens.",tool_wait:"Some tools have not returned for a while; check the original conversation.",awaiting_response:"Tasks started; waiting for the first response.",activity_unconfirmed:"Some task records are pending sync.",recent_connection_error:"A recent turn recorded a connection failure.",recent_task_error:"A recent turn recorded an execution error."});
   explanations.awaiting_user_input="Codex needs your reply. Open the original chat; this is an input request.";
   const output=fresh&&Number.isFinite(activity.output_tokens_per_min)?activity.output_tokens_per_min:null;
   $("healthAssessment").textContent=fresh?(explanations[assessment.code]||explanations.waiting):explanations.sync_unavailable;
   $("healthTotalRate").textContent=fresh?formatRate(activity.total_tokens_per_min):"—";
   $("healthOutputRate").textContent=output===null?"—":formatRate(output);
-  $("healthOutputRate").title=output===0?"No output report in the last 60 seconds. Reasoning or tool activity may still be ongoing.":"Output tokens reported in the last 60 seconds. Reports may arrive late.";
+  $("healthOutputRate").title=output===null?"":output===0?"No output report in the last 60 seconds. Reasoning or tool activity may still be ongoing.":"Output tokens reported in the last 60 seconds. Reports may arrive late.";
   const activityAge=Number.isFinite(activity.last_activity_at)?Math.max(0,now-activity.last_activity_at):null;
   $("healthLastActivity").textContent=fresh?"Last activity "+healthAge(activityAge)+" · "+(Number.isInteger(data.running_tasks)?data.running_tasks:0)+" running":"Activity pending sync";
   const network=data?.network||{},checks=!state.diagnosticsResetting&&Array.isArray(network.checks)?network.checks:[];
@@ -893,24 +970,43 @@ function renderDiagnostics(now=Date.now()/1000) {
   }
   const official=data?.official||{},incidents=Array.isArray(official.incidents)?official.incidents:[],components=Array.isArray(official.components)?official.components:[];
   const officialState={operational:"Official: no known issue",degraded:"Official: disruption reported",unknown:"Official status unavailable"}[official.state]||"Official status not checked";
+  // Surface current failures even when the rolling score is high. Keep
+  // observed endpoint responses separate from the health of a conversation.
+  const notice=$("healthNetworkNotice");
+  const failure=!network.stale&&checks.find(c=>["codex","api","auth"].includes(c.id)&&
+    ["timeout","dns_error","tls_error","unreachable","http_error"].includes(c.state));
+  const endpoint={codex:"Codex",api:"API",auth:"Sign-in"};
+  const serviceAlert=!official.stale&&official.state==="degraded";
+  const interruption=serviceAlert&&data?.score?.notes?.includes("official_codex_outage");
+  notice.textContent=interruption?"Official status reports a Codex outage.":serviceAlert?officialState:failure?
+    "Latest check · "+endpoint[failure.id]+" · "+healthNetworkText(failure):"";
+  notice.hidden=!notice.textContent;
   $("healthOfficial").textContent=officialState+(official.stale?" · Old data":"")+(incidents.length?" · "+String(incidents[0].name||""):"");
   $("healthOfficial").title=components.map(item=>String(item.name)+": "+String(item.status)).join("\n")+(official.checked_at?"\n"+"Checked "+healthTime(official.checked_at):"");
   const componentStates={operational:"Operational",degraded_performance:"Degraded",partial_outage:"Partial outage",major_outage:"Outage",under_maintenance:"Maintenance"};
   $("healthOfficialComponents").hidden=!components.length;
   $("healthOfficialComponents").textContent=components.map(item=>String(item.name)+" · "+(componentStates[item.status]||"Status unknown")).join(" / ");
-  $("healthCheckTime").textContent=network.blocked?"Check timed out. Waiting for the system connection to finish before retrying.":state.diagnosticsResetting||network.checking?"Checking connection…":network.checked_at?"Checked "+healthTime(network.checked_at)+(network.stale?" · Old data":""):"Connection not checked";
-  $("healthCheckTime").title=network.route==="system_proxy"?"Checks use the system proxy; Codex may use a different route.":"Checks use the current system route, which may pass through a VPN tunnel.";
-  $("healthCheckButton").disabled=Boolean(state.diagnosticsBusy||network.checking||network.blocked);
-  $("healthCheckButton").setAttribute("aria-busy",String(Boolean(state.diagnosticsBusy||network.checking)));
-  const tasks=Array.isArray(data?.tasks)?data.tasks:[],issues=fresh&&Array.isArray(data?.recent_issues)?data.recent_issues:[],list=$("healthTaskList"),scroll=list.scrollTop;
-  $("healthTaskSummary").textContent="Task activity · "+tasks.length+(fresh&&activity.quiet_tasks>0?" · "+activity.quiet_tasks+" quiet":"");
+  $("healthCheckTime").textContent=state.diagnosticsResetting?"Checking connection…":!data?"Pending sync":network.blocked?"Check timed out. Waiting for the system connection to finish before retrying.":network.checking?"Checking connection…":network.checked_at?"Checked "+healthTime(network.checked_at)+(network.stale?" · Old data":""):"Connection not checked";
+  $("healthCheckTime").title=!network.route?"":network.route==="system_proxy"?"Checks use the system proxy; Codex may use a different route.":"Checks use the current system route, which may pass through a VPN tunnel.";
+  if(!data&&$("healthCheckError").dataset.accepted==="true")$("healthCheckError").hidden=true;
+  updateCheckButton(data);
+  const cadence=$("healthSchedule");
+  cadence.hidden=!network.schedule||(network.schedule!=="idle"&&!Number.isFinite(network.interval_seconds));
+  cadence.textContent=cadence.hidden?"":network.schedule==="idle"?"Idle · Auto-checks paused":
+    (network.schedule==="recovery"?"Recovery check":"Auto-checks")+" · "+network.interval_seconds+"s";
+  const tasks=fresh&&Array.isArray(data.tasks)?data.tasks:[],issues=fresh&&Array.isArray(data.recent_issues)?data.recent_issues:[],list=$("healthTaskList"),scroll=list.scrollTop;
+  const target=[...issues,...tasks.filter(t=>t.signal==="waiting_user"),...tasks.filter(t=>t.signal==="quiet")].find(item=>state.threads?.some(t=>t.id===item.id&&t.provider!=="antigravity"));
+  const jump=$("healthIssue");
+  jump.hidden=!target;jump.dataset.target=target?.id||"";
+  jump.textContent=target?"Open chat · "+target.name:"";
+  $("healthTaskSummary").textContent=fresh?"Task activity · "+tasks.length+(activity.quiet_tasks>0?" · "+activity.quiet_tasks+" quiet":""):"Activity pending sync";
   list.replaceChildren();
   for(const task of tasks){
     const row=node("li","health-task"),title=node("div","health-task-title");
     const name=node("strong","",String(task.name||"Task"));name.title=String(task.name||"Task");
-    title.append(name,node("span","",fresh?healthAge(task.activity_age_seconds):"Pending sync"));
-    row.dataset.signal=fresh?String(task.signal||"unknown"):"unknown";
-    const meta=node("p","",fresh&&task.signal==="waiting_user"?"Needs reply · Continue in the original Codex chat":healthPhase(task.phase)+" · "+"Out rpt. "+(fresh?formatRate(task.output_tokens_per_min):"—")+"/min");
+    title.append(name,node("span","",healthAge(task.activity_age_seconds)));
+    row.dataset.signal=String(task.signal||"unknown");
+    const meta=node("p","",task.signal==="waiting_user"?"Needs reply · Continue in the original Codex chat":healthPhase(task.phase)+" · "+"Out rpt. "+formatRate(task.output_tokens_per_min)+"/min");
     meta.title=[task.model,task.effort].filter(value=>typeof value==="string").join(" · ")+" · "+"Last report "+healthAge(task.report_age_seconds);
     row.append(title,meta);list.append(row);
   }
@@ -925,24 +1021,45 @@ function renderDiagnostics(now=Date.now()/1000) {
 }
 async function refreshDiagnostics(check=false) {
   if(state.provider?.id==="workbuddy")return;
-  if(state.diagnosticsBusy||state.diagnosticsStopped)return;
-  state.diagnosticsBusy=true;state.diagnosticsResetting=check;renderDiagnostics();
+  if(state.diagnosticsStopped||state.diagnosticsResetting||(!check&&state.diagnosticsRequest))return;
+  // Manual retests supersede passive reads. Only the owning request updates the panel.
+  state.diagnosticsRequest?.abort();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+  state.diagnosticsRequest=controller;state.diagnosticsResetting=check;
+  if(check){$("healthCheckError").hidden=true;renderDiagnostics();}
   try{
     const response=await fetch(check?"/api/diagnostics/check":"/api/diagnostics",{cache:"no-store",signal:controller.signal,...(check?{method:"POST",headers:{"Content-Type":"application/json","X-Work-Twin":"1"},body:JSON.stringify({reset:true})}:{})});
     if(!response.ok)throw Error("Activity checks are unavailable. Please retry shortly.");
     const data=await response.json();
+    if(controller!==state.diagnosticsRequest)return;
     if(!data||!Number.isFinite(data.observed_at)||!data.activity)throw Error("Activity checks are unavailable. Please retry shortly.");
-    state.diagnostics=data;state.diagnosticsFailed=false;$("healthCheckError").hidden=true;
+    state.diagnostics=data;state.diagnosticsFailed=false;
+    state.healthRetryAt=Date.now()+Math.max(0,Number(data.network?.retry_after_seconds)||0)*1000;
+    if(check){
+      const notice=$("healthCheckError"),accepted=data.network?.check_accepted;
+      notice.hidden=typeof accepted!=="boolean";
+      notice.dataset.accepted=String(accepted===true);
+      notice.textContent=accepted?"New connection test started":"Test did not start. Retry shortly.";
+      state.checkNoticeAt=Date.now();
+    }else if(Date.now()-(state.checkNoticeAt||0)>5500)$("healthCheckError").hidden=true;
   }catch(error){
+    if(controller!==state.diagnosticsRequest)return;
     state.diagnosticsFailed=true;
-    if(check){$("healthCheckError").textContent="Activity checks are unavailable. Please retry shortly.";$("healthCheckError").hidden=false;}
+    if(check){$("healthCheckError").dataset.accepted="false";$("healthCheckError").textContent="Activity checks are unavailable. Please retry shortly.";$("healthCheckError").hidden=false;}
   }finally{
-    clearTimeout(timeout);state.diagnosticsBusy=false;state.diagnosticsResetting=false;renderDiagnostics();
+    clearTimeout(timeout);
+    if(controller===state.diagnosticsRequest){
+      state.diagnosticsRequest=null;state.diagnosticsResetting=false;renderDiagnostics();
+      const fast=!state.diagnosticsFailed&&(state.diagnostics?.network?.checking||!$("runtimeHealth").hidden);
+      clearTimeout(state.diagnosticsTimer);
+      if(!state.diagnosticsStopped)state.diagnosticsTimer=setTimeout(refreshDiagnostics,fast?1000:5000);
+    }
   }
 }
 function stopDiagnostics() {
-  state.diagnosticsStopped=true;clearInterval(state.diagnosticsTimer);
+  state.diagnosticsRequest?.abort();state.diagnosticsRequest=null;
+  clearTimeout(state.healthTick);
+  state.diagnosticsStopped=true;clearTimeout(state.diagnosticsTimer);
 }
 function activityTime(card) {
   const seconds=value=>typeof value==="number"?value:typeof value==="string"?Date.parse(value)/1000:NaN;
@@ -989,20 +1106,49 @@ function frequentEligible(card,now=Date.now()/1000) {
   if(frequencyPriority(card)<3)return true;
   return (navigationUsage(card,now)?.last||0)>now-72*3600||!!frequency&&frequency.count>=1&&frequency.last>now-72*3600;
 }
-function boardSets(now=Date.now()/1000) {
+function scopedThreads(){
   const scope=state.antigravity?state.sourceScope||"all":"all";
-  const threads=state.threads.filter(t=>scope==="all"||scope===(t.provider==="antigravity"?"antigravity":"codex"));
+  return state.threads.filter(t=>scope==="all"||scope===(t.provider==="antigravity"?"antigravity":"codex"));
+}
+function boardSets(now=Date.now()/1000) {
+  const scope=state.antigravity?state.sourceScope||"all":"all",threads=scopedThreads();
   const active=t=>t.input_request?.pending===true||t.status==="running"||(t.provider==="antigravity"&&t.status==="waiting_user")||(t.provider==="workbuddy"&&["waiting_user","unknown"].includes(t.status))||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true);
   const age=t=>activityTime(t)?Math.max(0,now-activityTime(t)):Infinity;
-  const recentActivity=threads.filter(t=>scope==="antigravity"||state.provider?.id==="workbuddy"||active(t)||age(t)<=86400);
+  const recentActivity=threads.filter(t=>scope==="antigravity"||state.provider?.id==="workbuddy"||active(t)||age(t)<=86400||
+    (t.provider==="antigravity"&&t.can_open===true&&!activityTime(t)));
   return {
     recent:state.provider?.id==="workbuddy"?recentActivity:threads.filter(t=>(navigationUsage(t,now)?.last||0)>0),
-    board:recentActivity.filter(t=>t.provider==="antigravity"||active(t)||t.unread),
+    board:recentActivity.filter(t=>t.provider==="antigravity"||active(t)||t.unread||
+      (t.status==="failed"&&state.provider?.id!=="workbuddy"&&age(t)<=300)),
     frequent:threads.filter(t=>frequentEligible(t,now)),
   };
 }
+function previousConversation(recent,now=Date.now()/1000){
+  const latest=recent.map(card=>({card,order:navigationUsage(card,now)?.order||0}))
+    .filter(({order})=>order>0).sort((a,b)=>b.order-a.order);
+  const current=state.selectedThreadId||latest[0]?.card.id;
+  return latest.find(({card})=>card.id!==current&&(card.provider==="antigravity"?card.can_open!==false&&!state.transportLost:state.connected))?.card;
+}
+function renderShortcuts(recent){
+  const previous=$("previousTask"),target=previousConversation(recent);
+  previous.hidden=state.provider?.id==="workbuddy";
+  previous.disabled=!target||!!state.openingId;
+  previous.dataset.target=target?.id||"";
+  previous.title=target?"Previous chat"+" · "+target.name:"Open two chats to switch back";
+  previous.setAttribute("aria-label",previous.title);
+  $("retryOpen").disabled=!state.threads.some(t=>t.id===state.failedOpenId&&t.can_open!==false);
+}
+function searchResults(query,now){
+  const normalize=value=>String(value||"").normalize("NFKC").toLowerCase();
+  const words=normalize(query).trim().split(/\s+/);
+  return scopedThreads().filter(card=>{
+    const text=normalize([card.name,card.project_label,card.summary].join(" "));
+    return words.every(word=>text.includes(word));
+  }).sort((a,b)=>(navigationUsage(b,now)?.order||0)-(navigationUsage(a,now)?.order||0)||activityTime(b)-activityTime(a));
+}
 function filtered() {
   const now=Date.now()/1000;
+  if(state.searching)return searchResults(state.query,now);
   const rank=t=>t.input_request?.pending===true?(t.unread?0:1):t.provider==="antigravity"?(t.status==="waiting_user"?1:t.status==="running"?3:4):t.status==="running"||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true)?3:state.filter==="recent"&&!t.unread?2:0;
   const sorted=(boardSets(now)[state.filter]||[]).sort(state.filter==="frequent"?(a,b)=>{
     if(state.provider?.id!=="workbuddy"){
@@ -1022,7 +1168,7 @@ function projectIdentity(card) {
   return String(card.project_key||card.cwd||card.project_label||"Unlinked tasks");
 }
 function flatTaskView() {
-  return state.filter==="frequent"||(state.filter==="recent"&&state.provider?.id!=="workbuddy");
+  return state.searching||state.filter==="frequent"||(state.filter==="recent"&&state.provider?.id!=="workbuddy");
 }
 function projectLabel(card) {
   if(card.project_label)return String(card.project_label);
@@ -1052,22 +1198,26 @@ function projectHeading(group) {
   return heading;
 }
 function renderList(force=false) {
+  if(state.mode==="collapsed"||document.hidden){state.queuedRender=true;return;}
   const list=$("taskList");
   const existing=new Map([...list.querySelectorAll("[data-thread-id]")].map(row=>[row.dataset.threadId,row]));
   const wantedCards=filtered();
+  if(state.searching)$("matchCount").textContent=String(wantedCards.length);
   $("syncLabel").textContent=wantedCards.length+" tasks · "+(state.observedAt?relativeTime(state.observedAt):"Syncing");
   if(!force && state.listBusy) {
     const wanted=new Set(wantedCards.map(t=>t.id));
-    const priorityChanged=wantedCards.some(card=>existing.get(card.id)?.dataset.status!==displayStatus(card));
-    // Keep routine activity refreshes stable under hover/focus. State changes
-    // apply the unread/read/running priority immediately, using the old badges.
+    // Keep click targets steady while the pointer or focus is inside the list.
     for(const card of wantedCards){const row=existing.get(card.id);if(row)updateTaskRow(row,card);}
-    if(!priorityChanged&&existing.size===wanted.size&&[...existing.keys()].every(id=>wanted.has(id))){state.queuedRender=true;syncBoardSize();return;}
+    if(existing.size===wanted.size&&[...existing.keys()].every(id=>wanted.has(id))){state.queuedRender=true;return;}
   }
   state.queuedRender=false;
   const rows=[];
   for(const group of flatTaskView()?[{cards:wantedCards}]:projectGroups(wantedCards)){
-    if(group.key)rows.push(projectHeading(group));
+    if(group.key){
+      const current=list.children[rows.length];
+      if(current?.className==="project-heading"&&current.dataset.projectTone===group.tone&&current.children[1].textContent===group.label&&current.children[2].textContent===String(group.cards.length))rows.push(current);
+      else rows.push(projectHeading(group));
+    }
     for(const t of group.cards){
       const b=existing.get(t.id)||node("button","task-button");b.type="button";
       if(!existing.has(t.id))b.addEventListener("click",()=>selectThread(t.id));
@@ -1080,10 +1230,17 @@ function renderList(force=false) {
       (workbuddy?(frequencyReady()?"Conversations with at least 2 distinct runs in 7 days appear here":"Run frequency pending sync"):"Conversations opened or run in the past 72 hours appear here"):workbuddy?"No records from the last 24 hours":"Conversations opened from Monkex appear here";
     const agEmpty=state.antigravity&&state.sourceScope==="antigravity"&&state.filter==="board";
     const agEmptyText=({permission_required:"Allow Accessibility access in System Settings to read Antigravity conversations.",unsupported:"Antigravity desktop reading is unavailable on this platform.",app_unavailable:"Open the Antigravity desktop app first.",sidebar_unavailable:"Return to the Antigravity chat window and expand the project in its sidebar.",helper_unavailable:"This build is missing the Antigravity desktop reader.",loading:"Reading Antigravity conversations…"})[state.antigravity?.code||state.antigravity?.state]||"No Antigravity conversations available yet.";
-    rows.push(node("p","empty-note",agEmpty?agEmptyText:workbuddy?empty.replace("Recent","All tasks"):empty));
+    rows.push(node("p","empty-note",state.searching?"No matching conversations":agEmpty?($("agRecovery").hidden?agEmptyText:"Chats will appear when connected"):workbuddy?empty.replace("Recent","All tasks"):empty));
   }
-  const scroll=$("taskList").scrollTop;
-  $("taskList").replaceChildren(...rows);$("taskList").scrollTop=scroll;
+  const focused=list.contains(document.activeElement)?document.activeElement:null;
+  const anchor=force?null:focused||list.querySelector(".task-button:hover");
+  const before=anchor?.getBoundingClientRect().top,scroll=list.scrollTop;
+  if(rows.length!==list.children.length||rows.some((row,i)=>list.children[i]!==row)){
+    list.replaceChildren(...rows);
+    if(focused?.isConnected)focused.focus({preventScroll:true});
+    list.scrollTop=scroll;
+    if(anchor?.isConnected)list.scrollTop+=anchor.getBoundingClientRect().top-before;
+  }
   syncBoardSize();
 }
 async function refresh(force=false) {
@@ -1116,8 +1273,8 @@ async function refresh(force=false) {
     state.weeklyUsage=data.health?.usage?.weekly||null;
     state.usageDetails=data.health?.usage?.details||null;
     banner(data.error||"");
-    if(!data.loading||state.antigravity) renderList(force);
     updateCounts();
+    if(!data.loading||state.antigravity)renderList(force);
   }catch(e){
     state.transportLost=true;
     if(state.antigravity){
@@ -1141,7 +1298,10 @@ function positionHealthPopover() {
   const top=button.bottom-root.top+9;
   panel.style.left=left+"px";panel.style.top=top+"px";
   panel.style.setProperty("--health-anchor-x",(center-left)+"px");
-  $("runtimeHealthBody").style.maxHeight=Math.max(48,Math.min(230,root.height-top-40))+"px";
+  const body=$("runtimeHealthBody");
+  // The title and retest footer can wrap independently of the scroll area.
+  const frame=panel.offsetHeight-body.offsetHeight;
+  body.style.maxHeight=Math.max(0,Math.min(230,Math.floor(root.height-top-frame-10)))+"px";
 }
 function syncBoardSize(force=false,activate=true) {
   if(state.mode!=="compact")return;
@@ -1156,7 +1316,7 @@ function syncBoardSize(force=false,activate=true) {
   const chromeHeight=listTop-app.getBoundingClientRect().top+(parseFloat(appStyle.borderBottomWidth)||0);
   // The native monitor work area (or browser viewport) sets the visible limit.
   const maxHeight=state.provider?.id==="workbuddy"?420:Infinity;
-  const height=Math.max(boardHeight(contentHeight,chromeHeight,maxHeight),health&&!health.hidden?300:0);
+  const height=Math.max(boardHeight(contentHeight,chromeHeight,maxHeight),health&&!health.hidden?346:0);
   if(!force&&height===state.boardSize){positionHealthPopover();return;}
   state.boardSize=height;document.documentElement.style.setProperty("--board-height",height+"px");
   positionHealthPopover();
@@ -1204,7 +1364,7 @@ function stopHoverTracking() {
 }
 function scheduleHoverCollapse() {
   state.pointerInside=false;cancelHoverCollapse();
-  if(!state.petMode||state.mode!=="compact"||state.pinned||state.navigation?.pending)return;
+  if(!state.petMode||state.mode!=="compact"||state.pinned||state.navigation?.pending||state.searching&&document.activeElement===$("taskSearch"))return;
   state.hoverCollapseTimer=setTimeout(()=>{
     state.hoverCollapseTimer=null;
     if(!state.pointerInside&&!state.pinned&&state.mode==="compact"&&!state.navigation?.pending)mode("collapsed");
@@ -1224,6 +1384,7 @@ function onWindowFocus(event) {
   // Task navigation owns its success/read-feedback timer and error visibility.
   // Native window focus keeps ordinary control-to-control focus changes local.
   if(event.detail?.focused!==false)return;
+  setWardrobeOpen(false);
   setSourcePickerOpen(false);
   if(state.petMode&&state.mode==="compact"&&!state.pinned&&!state.navigation?.pending){
     mode("collapsed");
@@ -1240,10 +1401,11 @@ function recordOpened(id,result) {
 }
 async function selectThread(id) {
   cancelAutoCollapse();
+  openNotice("");
   const revision=++state.selectionRevision;
   const awaitingInput=state.threads.find(card=>card.id===id)?.input_request?.pending===true;
   const opened=await state.navigation.navigate(id,{acknowledge:!awaitingInput});
-  if(opened&&revision===state.selectionRevision&&!state.pinned&&state.petMode&&$("systemBanner").hidden){
+  if(opened&&revision===state.selectionRevision&&!state.pinned&&state.petMode&&$("systemBanner").hidden&&$("openNotice").hidden){
     state.autoCollapseTimer=setTimeout(()=>{
       state.autoCollapseTimer=null;
       if(revision===state.selectionRevision&&!state.pinned&&state.mode==="compact"&&!state.navigation.pending)mode("collapsed");
@@ -1312,7 +1474,106 @@ function bindPetDrag() {
     mode("compact");
   };
 }
+function openNotice(message,id){
+  state.failedOpenId=id||null;
+  $("openNotice").hidden=!message;
+  $("openMessage").textContent=typeof englishSystemMessage==="function"?englishSystemMessage(message):message;
+  $("retryOpen").hidden=!id;
+  $("retryOpen").disabled=!state.threads.some(t=>t.id===id&&t.can_open!==false);
+  if(message)syncBoardSize(false,false);
+}
+function setSearch(open,focus=true){
+  if(open&&!state.searching)state.preSearchScroll=$("taskList").scrollTop;
+  state.searching=open;
+  $("searchBar").hidden=!open;
+  $("startSearch").hidden=open;
+  $("startSearch").setAttribute("aria-expanded",String(open));
+  for(const button of document.querySelectorAll("[data-filter]"))button.hidden=open;
+  if(!open)state.query=$("taskSearch").value="";
+  renderList(true);
+  $("taskList").scrollTop=open?0:state.preSearchScroll||0;
+  if(focus)$(open?"taskSearch":"startSearch").focus({preventScroll:true});
+}
+function bindQuickActions(){
+  $("startSearch").onclick=()=>setSearch(true);
+  $("closeSearch").onclick=()=>setSearch(false);
+  $("taskSearch").oninput=event=>{
+    state.query=event.target.value;
+    $("taskList").scrollTop=0;renderList(true);
+  };
+  $("taskSearch").onkeydown=event=>{
+    if(event.isComposing)return;
+    if(event.key==="ArrowDown"||event.key==="Enter"){
+      const first=$("taskList").querySelector(".task-button:not(:disabled)");
+      if(event.key==="Enter")first?.click();else first?.focus();
+      event.preventDefault();
+    }
+  };
+  $("previousTask").onclick=event=>{
+    const id=event.currentTarget.dataset.target;
+    if(id&&id===previousConversation(boardSets().recent)?.id)selectThread(id);
+  };
+  $("retryOpen").onclick=()=>{if(state.failedOpenId)selectThread(state.failedOpenId);};
+  $("dismissNotice").onclick=()=>{openNotice("");syncBoardSize(false,false);};
+  $("agSettings").onclick=async()=>{
+    const guide=$("agGuide"),button=$("agSettings");
+    guide.dataset.instructions??=guide.textContent;
+    guide.hidden=false;button.disabled=true;syncBoardSize(false,false);
+    try{
+      const result=await api("/api/antigravity/accessibility",{});
+      guide.textContent=result.ok&&result.revealed?guide.dataset.instructions:"Privacy & Security → Device Control & Data Access or Accessibility → +. Press ⇧⌘G and enter ~/Applications/Monkex.app. Enable Monkex and click Recheck.";
+    }catch(error){banner(error.message);}
+    finally{button.disabled=false;syncBoardSize(false,false);}
+  };
+  $("agRetry").onclick=async()=>{
+    const retry=$("agRetry"),before=state.antigravity?.observed_at;
+    retry.disabled=true;retry.textContent="Testing…";
+    try{
+      await api("/api/antigravity/refresh",{});
+      for(const ms of [450,1000,2000,3000]){
+        await new Promise(done=>setTimeout(done,ms));
+        await refresh();
+        if(state.antigravity?.observed_at!==before||$("agRecovery").hidden)break;
+      }
+    }catch(error){banner(error.message);}
+    finally{retry.disabled=false;retry.textContent="Recheck";}
+  };
+  $("showAgTasks").onclick=()=>{
+    if(state.searching)setSearch(false,false);
+    setSourceDisclosure(null);selectSource("antigravity");renderSourcePanel();
+    document.querySelector('[data-filter="board"]').click();
+    ($("taskList").querySelector(".task-button:not(:disabled)")||(!$("agSettings").hidden?$("agSettings"):$("sourcePickerToggle"))).focus();
+  };
+  $("healthIssue").onclick=event=>{
+    const id=event.currentTarget.dataset.target;
+    if(id&&state.threads.some(t=>t.id===id)){setHealthExpanded(false);selectThread(id);}
+  };
+}
+function setWardrobeOpen(open,restore=false){
+  const panel=$("monkeeWardrobe"),toggle=$("greetMonkey");
+  if(panel.hidden===!open)return;
+  panel.hidden=!open;
+  toggle.setAttribute("aria-expanded",String(open));
+  if(open){
+    setSourcePickerOpen(false);
+    if(!$("runtimeHealth").hidden)setHealthExpanded(false);
+    panel.querySelector('[data-color][aria-pressed="true"]')?.focus({preventScroll:true});
+  }else if(restore)toggle.focus({preventScroll:true});
+}
 function bind() {
+  bindQuickActions();
+  const wardrobe=$("monkeeWardrobe"),avatar=$("greetMonkey");
+  avatar.onclick=()=>setWardrobeOpen(wardrobe.hidden,true);
+  $("outfitDone").onclick=()=>setWardrobeOpen(false,true);
+  const outsideWardrobe=event=>{
+    if(!wardrobe.hidden&&!avatar.contains(event.target)&&!wardrobe.contains(event.target))setWardrobeOpen(false);
+  };
+  document.addEventListener("focusin",outsideWardrobe);
+  document.addEventListener("pointerdown",outsideWardrobe);
+  // Any new intentional interaction takes precedence over a previous jump.
+  for(const type of ["pointerdown","keydown","wheel"]){
+    document.addEventListener(type,cancelAutoCollapse,{capture:true,passive:true});
+  }
   const sourcePicker=$("sourcePicker"),sourceToggle=$("sourcePickerToggle"),sourceMenu=$("sourceSwitch");
   sourceToggle.onclick=()=>setSourcePickerOpen(sourceMenu.hidden,"toggle");
   sourceToggle.onkeydown=event=>{
@@ -1336,7 +1597,7 @@ function bind() {
     };
   }
   window.addEventListener("work-twin-window-focus",onWindowFocus);
-  window.addEventListener("blur",()=>setSourcePickerOpen(false));
+  window.addEventListener("blur",()=>{setWardrobeOpen(false);setSourcePickerOpen(false);});
   $("petInputBubble").onpointerdown=event=>{event.stopPropagation();cancelHoverExpand();};
   $("petInputBubble").onclick=()=>{
     const waiting=state.threads.filter(card=>inputRequestState(card)==="waiting").sort((a,b)=>activityTime(b)-activityTime(a));
@@ -1353,9 +1614,15 @@ function bind() {
     if(!$("runtimeHealth").hidden&&!event.target.closest("#runtimeHealth, #runtimeHealthToggle"))setHealthExpanded(false);
   });
   document.addEventListener("keydown",event=>{
+    if(event.isComposing)return;
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&state.mode==="compact"){
+      event.preventDefault();setSourcePickerOpen(false);setHealthExpanded(false);setSearch(true);return;
+    }
     if(event.key!=="Escape")return;
+    if(!wardrobe.hidden){event.preventDefault();setWardrobeOpen(false,true);return;}
     if(!sourceMenu.hidden){event.preventDefault();setSourcePickerOpen(false,"toggle");return;}
     if(!$("runtimeHealth").hidden){setHealthExpanded(false);$("runtimeHealthToggle").focus();return;}
+    if(state.searching){event.preventDefault();setSearch(false);return;}
     if(!state.antigravity||!state.sourceExpanded)return;
     const id=state.sourceExpanded==="codex"?"codexSummary":"agSummary";
     setSourceDisclosure(null);renderSourcePanel();$(id).focus();
@@ -1370,10 +1637,10 @@ function bind() {
     getCard:id=>state.threads.find(card=>card.id===id),
     isConnected:id=>id.startsWith("ag:")?Boolean(!state.transportLost&&state.antigravity&&state.threads.some(t=>t.id===id&&t.provider==="antigravity"&&t.can_open!==false)):state.connected,
     api,
-    onPending:id=>{state.openingId=id;renderList();},
+    onPending:id=>{state.openingId=id;renderShortcuts(boardSets().recent);renderList();},
     onOpened:recordOpened,
     onRead:()=>{state.viewRevision+=1;updateCounts();renderList();},
-    onError:banner,
+    onError:openNotice,
     readPlay:state.readPlay,
   });
   $("collapseButton").onclick=()=>mode(state.petMode?"collapsed":"compact");
@@ -1402,7 +1669,11 @@ async function init() {
   applyProvider(window.MONKEX_PROVIDER);
   if(state.petMode)document.documentElement.classList.add("pet-mode");
   const visibility=()=>{document.documentElement.dataset.pageHidden=String(document.hidden);};
-  visibility();document.addEventListener("visibilitychange",()=>{visibility();if(document.hidden)stopQuotaCoinFeedback();updateCounts();});
+  visibility();document.addEventListener("visibilitychange",()=>{
+    visibility();
+    if(document.hidden){stopQuotaCoinFeedback();stopPetInteraction();return;}
+    updateCounts();renderList(true);renderDiagnostics();refresh();
+  });
   window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{stopQuotaCoinFeedback();updateCounts();});
   window.addEventListener("pagehide",()=>{document.documentElement.dataset.pageHidden="true";});
   bind();
@@ -1416,19 +1687,20 @@ async function init() {
   mode(state.petMode&&!state.pinned&&params.get("expanded")!=="1"?"collapsed":"compact");
   if(state.petMode&&window.__TAURI__?.core?.invoke)pollNativePointer();
   refreshDiagnostics();
-  state.diagnosticsTimer=setInterval(refreshDiagnostics,5000);
   await refresh();
   document.documentElement.dataset.monkexBoot="ready";
   try{sessionStorage.removeItem("monkex-boot-retry");}catch{}
-  setInterval(refresh,5000);
+  let eventTimer=null;
+  const poll=setInterval(()=>{if(!eventTimer)refresh();},5000);
   const events=new EventSource("/api/events");
+  window.addEventListener("pagehide",()=>{clearTimeout(eventTimer);clearInterval(poll);events.close();});
   for(const name of ["feed_updated","task_started","user_gate_required","user_gate_resolved","codex_event"]){
     events.addEventListener(name,e=>{
       if(name==="codex_event"){
         const payload=JSON.parse(e.data||"{}");
         if(!["turn/completed","turn/started","item/completed"].includes(payload.method))return;
       }
-      refresh();
+      if(!eventTimer)eventTimer=setTimeout(()=>{eventTimer=null;refresh();},140);
     });
   }
   // SSE is an update hint; the polled task and quota responses own their health.

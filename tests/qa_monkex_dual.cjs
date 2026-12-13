@@ -394,6 +394,10 @@ async function tabToSummary(page,target){
       };
       const errors=[],calls=[],stamp='2026-11-27T14:30:00.000Z',now=Date.parse(stamp)/1000;
       await page.clock.install({time:new Date(stamp)});
+      // Keep the 30s fixture fresh on slow displays; timer-driven polling still advances.
+      await page.clock.setFixedTime(new Date(stamp));
+      // Drain responses captured before a fixture swap before rendering its new values.
+      const refreshUI=()=>page.evaluate(async()=>{await state.refreshPromise;await refresh();});
       page.on('pageerror',e=>errors.push(e.message));
       const pick=(zh,en)=>lang==='zh'?zh:en;
       const task=(id,provider,name,status,summary,more={})=>({id,provider,name,status,updated_at:now,project_key:'garden',project_label:pick('产品工作台','Product studio'),summary,...more});
@@ -423,7 +427,9 @@ async function tabToSummary(page,target){
           task('ag:b','antigravity',pick('梳理产品手册','Review the product guide'),'unknown',pick('产品工作台','Product studio'),{unread:null}),
           task('ag:old','antigravity',pick('回看首屏排版','Review the home layout'),'idle',pick('界面设计','Layout design'),{unread:null,updated_at:now-200000})
         ]};
-      let failOpen=false,offline=false,quotaRefresh=0,feedPolls=0,diagnosticFeed=diagnostics;
+      let failOpen=false,offline=false,quotaRefresh=0,feedPolls=0,diagnosticFeed=diagnostics,openOrder=0;
+      const history=order=>({source:'monkex_open',window_days:7,available:true,complete:true,
+        open_count:1,weighted_score:3,last_opened_at:now-10+order,order,observed_at:now});
       await page.route('**/*',route=>{
         const url=new URL(route.request().url()),p=url.pathname;
         if(url.origin!=='http://monkex.test')return route.abort();
@@ -433,7 +439,13 @@ async function tabToSummary(page,target){
           if(route.request().method()==='POST')calls.push(decodeURIComponent(p));
           if(p==='/api/events')return route.fulfill({contentType:'text/event-stream',body:'event: ready\ndata: {}\n\n'});
           if(p==='/api/antigravity/refresh'){quotaRefresh++;return route.fulfill({json:{ok:true}});}
-          if(p.endsWith('/open'))return route.fulfill(failOpen?{status:400,json:{error:'未确认窗口已到达该对话，本次不计入打开记录。'}}:{json:{ok:true}});
+          if(p.endsWith('/open')){
+            if(failOpen)return route.fulfill({status:400,json:{error:'未确认窗口已到达该对话，本次不计入打开记录。'}});
+            const selected=feed.threads.find(t=>t.id===decodeURIComponent(p.split('/')[3]));
+            if(openOrder&&selected)selected.navigation=history(++openOrder);
+            return route.fulfill({json:{ok:true,navigation:selected?.navigation}});
+          }
+          if(p.endsWith('/diagnostics/check'))return route.fulfill({json:{...diagnosticFeed,network:{schedule:'idle',check_accepted:false,retry_after_seconds:3}}});
           if(p.endsWith('/diagnostics'))return route.fulfill({json:diagnosticFeed});
           return route.fulfill({json:feed});
         }
@@ -538,13 +550,13 @@ async function tabToSummary(page,target){
       })));
       const availableLayout=await position();
       const layoutKey=`${lang}-${width}-${dpr}x`,layout=layouts[layoutKey]={available:availableLayout,quotaHeight:{all:allQuotaHeight},quotaTypography,quotaSurface,topbarSpacing,strokes:{all:dualStrokes}};
-      feed.health.usage.weekly={...knownWeekly,remaining_percent:100};await page.evaluate(()=>refresh());
+      feed.health.usage.weekly={...knownWeekly,remaining_percent:100};await refreshUI();
       assert.equal(await page.locator('#codexQuotaValue').textContent(),'100%');
       await assertAgReadings(page,agAmounts);
       await assertQuotaStrip(page);
       feed.health.usage.weekly={...knownWeekly,remaining_percent:99.9};
       feed.antigravity.quota={...quota,groups:quota.groups.map(g=>({...g,windows:g.windows.map(w=>({...w,remaining_percent:99.99}))}))};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.equal(await page.locator('#codexQuotaValue').textContent(),'99.9%');
       const longestAgAmounts=agCells.map(()=>'99.99%');
       await assertAgReadings(page,longestAgAmounts);
@@ -553,7 +565,7 @@ async function tabToSummary(page,target){
       await toggle.blur();await captureHeader('long-values');
       feed.health.usage.weekly={...knownWeekly,remaining_percent:100,refresh_pending:true};
       feed.antigravity.quota={...feed.antigravity.quota,state:'stale'};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.equal(await page.locator('#codexQuotaValue').textContent(),'100%');
       assert.equal(await page.locator('#codexQuotaValue').getAttribute('data-state'),'stale');
       assert.match(await page.locator('#codexSummary').innerText(),pick(/上次/,/Last/i));
@@ -564,7 +576,7 @@ async function tabToSummary(page,target){
       await assertQuotaStrip(page);
       feed.health.usage.weekly={...knownWeekly};
       feed.antigravity.quota={...quota,groups:quota.groups.map(g=>({...g,windows:g.windows.filter(w=>w.label==='weekly').map(w=>g.label.startsWith('Claude')?{...w,remaining_percent:0}:w)}))};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       await assertAgReadings(page,['—','7%','—','0%']);
       await assertAgResets(page,[null,resetAt(48),null,resetAt(96)],{includeDate:true});
       assert.equal(await page.locator('#agClaudeGptWeekly').getAttribute('data-state'),'fresh','a confirmed weekly zero remains distinct from the missing short-window reading');
@@ -577,12 +589,12 @@ async function tabToSummary(page,target){
         latest_turn_id:'qa-turn',input_request:{pending:true,available:true,observed_at:now,turn_id:'qa-turn',count:1},
       }));
       feed.threads=[...originalThreads,...extra,...waiting];
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       await assertQuotaStrip(page);
       assert.ok(await page.locator('#taskList [data-status=waiting]').count()>=2,'reply tasks remain visible in the task area');
       feed.threads=originalThreads;
       feed.antigravity.quota={state:'unavailable',groups:[]};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       await assertAgReadings(page,unavailableAmounts);
       await assertAgResets(page,unavailableResets);
       assert.equal(await page.locator('.quota-period-guide span:last-child').isVisible(),true,'unknown quota remains labeled by its shared period when tasks are synced');
@@ -590,13 +602,13 @@ async function tabToSummary(page,target){
       await assertQuotaStrip(page);
       feed.threads=originalThreads.filter(t=>t.provider==='codex');
       feed.antigravity={state:'unavailable',quota};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       await assertAgReadings(page,agAmounts);
       await assertAgResets(page,agDates);
       assert.equal(await page.locator('.quota-period-guide span:last-child').isVisible(),true,'known quota keeps its shared period when tasks are unavailable');
       await assertQuotaStrip(page);
       feed.antigravity={state:'unavailable',quota:{state:'unavailable',groups:[]}};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.equal(await page.locator('.task-button').count(),2);
       assert.ok(await scopeIsSelected(page,'all'));
       await assertTopbar(page);
@@ -605,7 +617,7 @@ async function tabToSummary(page,target){
       layout.unsynced=await position();
       assert.ok(Math.abs(availableLayout['#taskList'].y-layout.unsynced['#taskList'].y)<=1,`pending data keeps the list start steady: ${JSON.stringify(layout)}`);
       feed.threads=[];feed.health.app_server='offline';feed.health.usage.weekly={...knownWeekly,available:false,remaining_percent:null};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       await assertAgReadings(page,unavailableAmounts);
       assert.equal(await page.locator('#codexQuotaValue').textContent(),'—');
       await assertUnavailablePrimaryDates();
@@ -617,7 +629,8 @@ async function tabToSummary(page,target){
       await assertHealthReading(page,'—');
       diagnosticFeed=diagnostics;await page.evaluate(()=>refreshDiagnostics());
       await page.waitForFunction(()=>document.querySelector('#healthBadgeValue').textContent==='96');
-      const empty=await page.locator('#taskList .empty-note').evaluate(e=>{
+      const empty=await page.locator('#taskList').evaluate(listNode=>{
+        const e=listNode.querySelector('.empty-note');
         const range=document.createRange();range.selectNodeContents(e);
         const text=range.getBoundingClientRect(),list=e.parentElement.getBoundingClientRect();
         return {text:e.textContent,visible:text.height>0&&text.top>=list.top&&text.bottom<=list.bottom};
@@ -626,14 +639,14 @@ async function tabToSummary(page,target){
       layout.empty=await position();
       feed.health.app_server='online';feed.health.usage.weekly={...knownWeekly};feed.antigravity={state:'available',quota};
       feed.threads=[originalThreads[0]];
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       layout.short=await position();
       assert.equal(await page.locator('.task-button').count(),1);
       assert.ok(layout.empty['#appShell'].height<layout.short['#appShell'].height&&layout.short['#appShell'].height<page.viewportSize().height,'the board uses only the space needed for an empty or short feed');
       const shortRemainder=await page.locator('#taskList').evaluate(e=>e.getBoundingClientRect().bottom-e.lastElementChild.getBoundingClientRect().bottom-parseFloat(getComputedStyle(e).paddingBottom));
       assert.ok(shortRemainder>=-.01&&shortRemainder<=1.01,`short feed leaves only the intended bottom padding: ${shortRemainder}px`);
       feed.threads=[...originalThreads,...Array.from({length:6},(_,i)=>task(`codex-extra-${i}`,'codex',`${pick('演示任务','Demo task')} ${i+1}`,'running',pick('正在核对功能状态','Checking feature status')))];
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       const list=page.locator('#taskList'),desktopHeight=900,shortViewportHeight=page.viewportSize().height;
       await page.setViewportSize({width,height:desktopHeight});
       layout.tall=await position();
@@ -658,7 +671,7 @@ async function tabToSummary(page,target){
       assert.deepEqual(await position(),layout.full,'scrolling and remeasuring retain the board and toolbar geometry');
       assert.equal(await list.evaluate(e=>e.scrollTop),endScroll,'board remeasurement preserves the current scroll position');
       await list.evaluate(e=>{e.scrollTop=0;});
-      feed.threads=originalThreads;await page.evaluate(()=>refresh());
+      feed.threads=originalThreads;await refreshUI();
       await selectScope(page,'codex');
       const codexSummary=page.locator('#codexSummary');
       const weeklyToggle=page.locator('#quotaResetToggle'),weeklyValue=page.locator('#weeklyRemaining');
@@ -692,10 +705,10 @@ async function tabToSummary(page,target){
       const savedWindows=feed.health.usage.details.windows;
       feed.health.usage.weekly={...knownWeekly,resets_at:now+25*3600};
       feed.health.usage.details.windows=savedWindows.map(w=>w.window_minutes===10080?{...w,resets_at:now+25*3600}:w);
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.ok(await page.locator('#quotaResetWindows').isVisible(),'Codex detail stays open across a feed refresh');
       await assertResetReading(page.locator('#quotaResetWindows time').first(),resetAt(25));
-      feed.health.usage.weekly={...knownWeekly};feed.health.usage.details.windows=savedWindows;await page.evaluate(()=>refresh());
+      feed.health.usage.weekly={...knownWeekly};feed.health.usage.details.windows=savedWindows;await refreshUI();
       await assertQuotaStrip(page,'codex');await assertUsableBoard(page);
       await selectScope(page,'codex');
       assert.ok(await page.locator('#quotaDetails').isVisible(),'reselecting the current source keeps its expanded details');
@@ -704,19 +717,19 @@ async function tabToSummary(page,target){
       assert.equal(await weeklyToggle.getAttribute('aria-expanded'),'false');assert.equal(await page.locator('#quotaResetWindows').isHidden(),true);
       assert.ok(await page.locator('#creditBalanceValue').isVisible()&&await page.locator('#resetCardCount').isVisible());
       assert.equal(await weeklyToggle.evaluate(e=>document.activeElement===e),true,'quota disclosure keeps keyboard focus');
-      feed.health.usage.weekly={...knownWeekly,remaining_percent:99.9};await page.evaluate(()=>refresh());
+      feed.health.usage.weekly={...knownWeekly,remaining_percent:99.9};await refreshUI();
       assert.equal(await weeklyValue.innerText(),'99.9%');topbarSpacing.codexLongest=await assertTopbar(page);
-      feed.health.usage.weekly={...knownWeekly,remaining_percent:0};await page.evaluate(()=>refresh());
+      feed.health.usage.weekly={...knownWeekly,remaining_percent:0};await refreshUI();
       assert.equal(await weeklyValue.innerText(),'0%');
       assert.equal(await page.locator('#weeklyQuota').getAttribute('data-state'),'low');
       await assertQuotaStrip(page,'codex');
-      feed.health.usage.weekly={...knownWeekly,resets_at:now-60};await page.evaluate(()=>refresh());
+      feed.health.usage.weekly={...knownWeekly,resets_at:now-60};await refreshUI();
       assert.equal(await weeklyValue.innerText(),'—');
-      feed.health.usage.weekly={...knownWeekly,available:false,remaining_percent:null};await page.evaluate(()=>refresh());
+      feed.health.usage.weekly={...knownWeekly,available:false,remaining_percent:null};await refreshUI();
       assert.equal(await weeklyValue.innerText(),'—');
       assert.equal(await page.locator('#weeklyQuota').getAttribute('data-state'),'unknown');
       await assertQuotaStrip(page,'codex');await assertUsableBoard(page);
-      feed.health.usage.weekly={...knownWeekly};await page.evaluate(()=>refresh());
+      feed.health.usage.weekly={...knownWeekly};await refreshUI();
       await selectScope(page,'all');assert.equal(await page.locator('.task-button').count(),4);
       assert.ok(await scopeIsSelected(page,'all'));
       const agSummary=page.locator('#agSummary');
@@ -791,23 +804,23 @@ async function tabToSummary(page,target){
       await assertAgResets(page,agPolledDates);
       await agSummary.click();
       feed.antigravity.quota={...quota,groups:[...quota.groups,{label:'Argon',windows:[{label:'weekly',remaining_percent:null,resets_at:null}]}]};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.equal(await quotaGrid.locator('tbody tr').count(),3);
       assert.match(await quotaGrid.locator('tbody tr').last().innerText(),/Argon/);
       assert.deepEqual(await expandValues(),['7%','90%','64%','35%']);
       feed.antigravity.quota={...quota,source:'desktop_models'};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.match(await observation.textContent(),pick(/^客户端设置页 · 最后同步 /,/^Desktop settings · Synced /));
       assert.equal(await observation.locator('time').getAttribute('datetime'),stamp);
       const incomplete={...quota,groups:quota.groups.map(g=>({...g,windows:g.windows.filter(w=>!g.label.startsWith('Gemini')||w.label!=='5h').map(w=>g.label.startsWith('Claude')&&w.label==='5h'?{...w,remaining_percent:0}:w)}))};
-      feed.antigravity.quota=incomplete;await page.evaluate(()=>refresh());
+      feed.antigravity.quota=incomplete;await refreshUI();
       await assertAgReadings(page,['—','7%','0%','64%']);
       await assertAgResets(page,[null,agDates[1],agDates[2],agDates[3]],{includeDate:true});
       assert.equal(await page.locator('#agClaudeGpt5h').getAttribute('data-state'),'fresh');
       assert.deepEqual(await expandValues(),['7%','—','64%','0%']);
       await assertQuotaStrip(page);
       const stale={...incomplete,state:'stale',reason:'cli_network_unavailable'};
-      feed.antigravity.quota=stale;await page.evaluate(()=>refresh());
+      feed.antigravity.quota=stale;await refreshUI();
       assert.match(await agSummary.getAttribute('aria-label'),pick(/上次/,/Last/i));
       assert.equal(await observation.locator('time').getAttribute('datetime'),stamp);
       assert.match(await detailStatus.textContent(),pick(/自动重试/,/retry automatically/));
@@ -823,14 +836,14 @@ async function tabToSummary(page,target){
       assert.ok(await agDetail.isHidden()&&(await page.locator('#appShell').boundingBox()).height<layout.staleExpanded.board,'closing exceptional details shrinks the frame');
       await agSummary.click();
       feed.antigravity.quota={...stale,groups:stale.groups.map(g=>({...g,windows:g.windows.map(w=>w.remaining_percent===0||g.label.startsWith('Gemini')&&w.label==='weekly'?{...w,resets_at:resetAt(-1)}:w)}))};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       await assertAgReadings(page,['—','—','—','64%']);
       await assertAgResets(page,unavailableResets);
       await assertResetReading(cell('claude-gpt','5h').locator('.ag-model-reset'),null);
       await assertResetReading(cell('gemini','weekly').locator('.ag-model-reset'),null);
       assert.deepEqual(await expandValues(),['—','—','64%','—'],'an expired cached period becomes unknown independently for each model and window');
       feed.antigravity.quota={state:'unavailable',source:'agy_cli',reason:'cli_signed_out',groups:[]};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.match(await observation.textContent(),pick(/尚未同步/,/No sync yet/));
       assert.equal(await observation.locator('time').count(),0);
       assert.equal(await detailStatus.textContent(),pick('请登录 Antigravity CLI，再点击金币重试。','Sign in to Antigravity CLI, then click the coin to retry.'));
@@ -838,16 +851,16 @@ async function tabToSummary(page,target){
       await assertAgReadings(page,unavailableAmounts);
       await assertAgResets(page,unavailableResets);
       await capture('signed-out');
-      feed.antigravity.quota={state:'unavailable',groups:[]};await page.evaluate(()=>refresh());
+      feed.antigravity.quota={state:'unavailable',groups:[]};await refreshUI();
       assert.match(await detailStatus.textContent(),pick(/暂未获取到模型额度/,/Model quota is not available yet/));
-      offline=true;await page.evaluate(()=>refresh());
+      offline=true;await refreshUI();
       assert.doesNotMatch(await agSummary.getAttribute('aria-label'),pick(/上次/,/Last known/i),'a local disconnect without any reading is not a stale quota');
       assert.match(await detailStatus.textContent(),pick(/本地连接暂时中断/,/local Monkex connection was interrupted/));
       offline=false;
       feed.antigravity.quota={state:'unavailable',source:'desktop_models',reason:'quota_panel_unavailable',groups:[]};
-      await page.evaluate(()=>refresh());
+      await refreshUI();
       assert.match(await detailStatus.textContent(),/Models/);
-      feed.antigravity.quota=quota;await page.evaluate(()=>refresh());
+      feed.antigravity.quota=quota;await refreshUI();
       await agSummary.click();assert.ok(await page.locator('#agDetails').isHidden());
       await codexSummary.click();assert.equal(await page.locator('#quotaDetails').isVisible(),true);
       assert.equal(await page.locator('#creditBalanceValue').textContent(),'123.45');assert.equal(await page.locator('#agDetails').isVisible(),false);
@@ -857,32 +870,144 @@ async function tabToSummary(page,target){
       quotaSurface.antigravity=await assertQuotaPaint(page,await capture('antigravity-only',true));
       const idle=page.locator('[data-thread-id="ag:old"]');assert.equal(await idle.getAttribute('data-status'),'idle');
       await page.locator('#quotaCoinButton').click();assert.ok(quotaRefresh>=2);assert.ok(!calls.includes('/api/refresh'));
-      feed.health.app_server='offline';feed.antigravity.quota={...quota,state:'stale'};await page.evaluate(()=>refresh());
+      feed.health.app_server='offline';feed.antigravity.quota={...quota,state:'stale'};await refreshUI();
       await ag.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
       const focused=await frame(ag);
       assert.deepEqual(focused.edges,a.edges);assert.equal(focused.shadow,a.shadow);assert.equal(focused.outline,'solid');
+      const titleInset=()=>ag.evaluate(row=>{
+        const range=document.createRange();range.selectNodeContents(row.querySelector('strong'));
+        return range.getBoundingClientRect().left-row.getBoundingClientRect().left;
+      });
+      const insetBefore=await titleInset();
       await ag.click();assert.ok(calls.includes('/api/threads/ag:a/open'));assert.ok(!calls.some(p=>p.endsWith('/ack')));
+      await page.waitForFunction(()=>state.selectedThreadId==='ag:a'&&!state.openingId);
+      assert.equal(await titleInset(),insetBefore,'the selected marker leaves the title in place');
       assert.match(await agSummary.innerText(),pick(/上次/,/Last/i));
-      failOpen=true;await idle.click();await page.locator('#systemBanner').waitFor();
-      assert.match(await page.locator('#systemBanner').textContent(),lang==='en'?/not recorded/:/不计入打开记录/);
-      offline=true;await page.evaluate(()=>refresh());
+      let releaseOpen;
+      const heldOpen=new Promise(resolve=>{releaseOpen=resolve;});
+      await page.route('**/api/threads/*/open',async route=>{await heldOpen;await route.fallback();},{times:1});
+      failOpen=true;
+      try{
+        await idle.click();
+        assert.equal(await idle.getAttribute('aria-busy'),'true');
+        assert.ok(await idle.isDisabled());
+        assert.equal(await idle.evaluate(e=>getComputedStyle(e).cursor),'progress');
+      }finally{releaseOpen();}
+      await page.locator('#openNotice').waitFor();
+      assert.ok(await page.locator('#retryOpen').isEnabled());
+      assert.ok(await idle.isEnabled());
+      await refreshUI();
+      assert.match(await page.locator('#openMessage').textContent(),lang==='en'?/not recorded/:/不计入打开记录/);
+      await page.locator('#dismissNotice').click();
+      offline=true;await refreshUI();
       assert.equal(await ag.getAttribute('data-status'),'pending');assert.ok(await ag.isDisabled());
-      offline=false;await page.evaluate(()=>refresh());assert.equal(await ag.getAttribute('data-status'),'running');assert.ok(await ag.isEnabled());
+      offline=false;await refreshUI();assert.equal(await ag.getAttribute('data-status'),'running');assert.ok(await ag.isEnabled());
       feed.antigravity.quota={state:'unavailable',groups:[]};
-      // Drain a poll that may have started before the fixture changed.
-      await page.evaluate(async()=>{await state.refreshPromise;await refresh();});
+      await refreshUI();
       await assertAgReadings(page,unavailableAmounts);
       await page.reload();await page.locator('[data-thread-id="ag:a"]').waitFor();
       assert.ok(await scopeIsSelected(page,'antigravity'));
       await selectScope(page,'codex');
-      feed.health.app_server='online';feed.antigravity.state='unavailable';await page.evaluate(()=>refresh());
+      feed.health.app_server='online';feed.antigravity.state='unavailable';await refreshUI();
       assert.equal(await page.locator('#connectionDot').getAttribute('data-connected'),'true');assert.equal(await page.locator('.task-button[data-origin=antigravity]').count(),0);
-      await toggle.click();delete feed.antigravity;feed.threads=originalThreads.filter(t=>t.provider==='codex');await page.evaluate(()=>refresh());
+      await toggle.click();delete feed.antigravity;feed.threads=originalThreads.filter(t=>t.provider==='codex');await refreshUI();
       assert.ok(await toggle.isHidden()&&await menu.isHidden()&&await weeklyToggle.isVisible(),'Codex-only feed hides the picker and keeps the original weekly quota');
       assert.equal(await page.evaluate(()=>localStorage.getItem('monkex-source-scope')),'codex','missing companion data preserves the selected source for its return');
-      feed.antigravity={state:'available',quota};await page.evaluate(()=>refresh());
+      feed.antigravity={state:'available',quota};await refreshUI();
       assert.ok(await toggle.isVisible()&&await scopeIsSelected(page,'codex'),'companion return restores the saved selection');
-      feed.provider={id:'workbuddy',label:'WorkBuddy'};feed.threads=[];await page.evaluate(()=>refresh());
+      if(dpr===2){
+        const ids=()=>calls.filter(p=>p.endsWith('/open')).map(p=>p.split('/')[3]);
+        failOpen=false;openOrder=2;calls.length=0;
+        const codex={...originalThreads[0],navigation:history(1),runtime:{pending_tools:1,activity_at:now}};
+        const other={...originalThreads[3],updated_at:0,can_open:true,navigation:history(2)};
+        feed.threads=[codex,other,originalThreads[2]];
+        await refreshUI();await selectScope(page,'all');
+        await page.locator('[data-filter=board]').click();
+        assert.equal(await page.locator('[data-thread-id="ag:b"]').count(),1,'visible sidebar task without a timestamp survives');
+        assert.equal(await page.locator('#greetMonkey').getAttribute('data-mood'),'working');
+        await page.emulateMedia({reducedMotion:width===300?'reduce':'no-preference'});
+        assert.equal(await page.locator('#brandMonkey .mx-head').evaluate(el=>getComputedStyle(el).animationName.includes('work-nod')),width!==300);
+        assert.equal(await page.locator('.tree-illustration .tree-foliage,.tree-monkey-sprite .mx-cap').count(),2);
+        assert.ok(await page.evaluate(()=>['banana','banana-green','banana-peel','banana-coin'].every(name=>getComputedStyle(document.documentElement).getPropertyValue('--'+name+'-image').includes('data:image/svg+xml'))));
+        const avatar=page.locator('#greetMonkey'),closet=page.locator('#monkeeWardrobe');
+        const outfits=()=>page.locator('#brandMonkey,.tree-monkey-sprite,.outfit-preview').evaluateAll(views=>views.map(v=>[
+          getComputedStyle(v.querySelector('.mx-head ellipse')).fill,v.querySelector('.mx-cap').innerHTML
+        ]));
+        const initial=await outfits();
+        await avatar.click();
+        assert.ok(await closet.isVisible()&&await avatar.getAttribute('role')!=='img');
+        await closet.locator('[data-color="mint"]').click();
+        await closet.locator('[data-hat="straw"]').click();
+        await refreshUI();
+        const changed=await outfits();
+        assert.equal(changed.length,3);
+        assert.notEqual(changed[0][0],initial[0][0]);assert.notEqual(changed[0][1],initial[0][1]);
+        for(const face of changed)assert.deepEqual(face,changed[0],'avatar, preview and climber share one outfit');
+        await page.keyboard.press('Escape');
+        assert.ok(await closet.isHidden()&&await avatar.evaluate(n=>document.activeElement===n));
+        assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('monkex-outfit'))),{color:'mint',hat:'straw'});
+        await avatar.click();await page.locator('#outfitReset').click();await page.locator('#outfitDone').click();
+        assert.deepEqual(await outfits(),initial);
+        const copy=await page.locator('[data-thread-id="codex-a"] .task-copy').elementHandle();
+        await refreshUI();assert.ok(await copy.evaluate(n=>n.isConnected),'unchanged snapshots preserve the mounted row');
+        await capture('work');
+        const portrait=page.locator('#brandMonkey');
+        assert.equal(await portrait.locator('.orchard-monkey').getAttribute('shape-rendering'),'geometricPrecision');
+        assert.equal(await portrait.locator('.mx-smile,.mx-frown,.mx-shades,.mx-paw').count(),0);
+        const eyes=await portrait.locator('.mx-eye-right').boundingBox(),counter=await page.locator('.harvest-pocket').boundingBox();
+        assert.ok(eyes.y+eyes.height<=counter.y+.5,'the weekly harvest count clears both eyes');
+        await portrait.hover();
+        assert.equal(await portrait.locator('.mx-cap').evaluate(el=>getComputedStyle(el).transform!=='none'||el.getAnimations().length>0),width!==300);
+        assert.equal(await portrait.locator('.mx-eye-right').evaluate(el=>getComputedStyle(el).animationName),width===300?'none':'eye-shut');
+        const completed={...codex,status:'completed',unread:true,pending_result_version:'new'};
+        feed.threads[0]=completed;await refreshUI();
+        const ripe=page.locator('[data-thread-id="codex-a"] .task-state[data-ripened]');
+        assert.equal(await ripe.evaluate(el=>getComputedStyle(el,'::after').animationName),width===300?'none':'banana-ripen');
+        feed.threads[0]=codex;await refreshUI();
+        await page.locator('#previousTask').click();
+        await page.waitForFunction(()=>state.selectedThreadId==='codex-a'&&!state.openingId);
+        await page.locator('#previousTask').click();
+        await page.waitForFunction(()=>state.selectedThreadId==='ag:b'&&!state.openingId);
+        assert.deepEqual(ids(),['codex-a','ag:b']);
+        await page.keyboard.press('Control+k');await page.locator('#taskSearch').fill(pick('工作台 手册','studio guide'));
+        assert.equal(await page.locator('.task-button').count(),1);await capture('search');
+        failOpen=true;await page.keyboard.press('Enter');await page.locator('#openNotice').waitFor();
+        await refreshUI();assert.equal(openOrder,4);assert.ok(await page.locator('#openNotice').isVisible());
+        await capture('retry');
+        failOpen=false;await page.locator('#retryOpen').click();await page.waitForFunction(()=>!state.openingId);
+        assert.equal(ids().at(-1),'ag:b');assert.equal(openOrder,5);
+        await page.keyboard.press('Escape');assert.ok(await page.locator('#taskSearch').isHidden());
+        feed.threads=[codex,originalThreads[2]];
+        feed.antigravity.state=feed.antigravity.code='permission_required';
+        await refreshUI();assert.equal(await page.locator('#connectionDot').getAttribute('data-connected'),'false');
+        await assertAgReadings(page,agAmounts);await capture('permission');
+        await Promise.all([page.waitForRequest('**/api/antigravity/accessibility'),page.locator('#agSettings').click()]);
+        await page.locator('#agGuide').waitFor();
+        assert.equal(calls.at(-1),'/api/antigravity/accessibility');
+        feed.antigravity={state:'available',quota,observed_at:now};
+        other.status='waiting_user';feed.threads.push(other);
+        await page.locator('#agRetry').click();await page.locator('#agRecovery').waitFor({state:'hidden'});
+        assert.equal(await page.locator('#greetMonkey').getAttribute('data-mood'),'waiting');
+        await capture('waiting');
+        other.status='idle';codex.status='failed';await refreshUI();
+        assert.equal(await page.locator('#greetMonkey').getAttribute('data-mood'),'error');
+        diagnosticFeed={...diagnostics,operational:{state:'error',code:'recent_connection_error'},
+          recent_issues:[{id:codex.id,name:codex.name,age_seconds:1}],network:{schedule:'recovery',interval_seconds:20}};
+        await page.evaluate(()=>refreshDiagnostics());await page.locator('#runtimeHealthToggle').click();
+        await page.locator('#healthIssue').waitFor();
+        await page.clock.runFor(1400);
+        assert.ok(await page.locator('#runtimeHealth').isVisible(),'reengaging cancels collapse from the previous open');
+        await capture('error');
+        await page.locator('#healthCheckButton').click();
+        await page.waitForFunction(()=>document.getElementById('healthCheckError').dataset.accepted==='false');
+        assert.ok(await page.locator('#healthCheckButton').isDisabled());
+        await page.locator('#healthIssue').click();await page.waitForFunction(()=>!state.openingId);
+        assert.equal(ids().at(-1),'codex-a');
+        await agSummary.click();await page.locator('#showAgTasks').click();
+        assert.ok(await scopeIsSelected(page,'antigravity'));
+        assert.ok(!calls.some(p=>p.endsWith('/ack')));
+      }
+      feed.provider={id:'workbuddy',label:'WorkBuddy'};feed.threads=[];await refreshUI();
       assert.ok(await toggle.isHidden()&&await menu.isHidden()&&await weeklyToggle.isHidden(),'WorkBuddy keeps its own toolbar without the source picker');
       assert.deepEqual(errors,[]);await page.close();
       console.log(`${layoutKey}: strip ${layout.full['.source-quotas'].height}px, full-board task list ${layout.full['#taskList'].height}px, expanded details ${layout.expanded.detailsHeight}px, expanded task list ${layout.expanded.listHeight}px.`);

@@ -6,11 +6,12 @@ const state = {
   petMode: params.get("pet") === "1", petExpanded: false,
   mode: "compact", pinned: localStorage.getItem("twin-pinned") === "true",
   connected: false, refreshing: false, listBusy: false, queuedRender: false, viewRevision: 0,
+  searching:false, query:"", failedOpenId:null, healthRetryAt:0, healthTick:null,
   petInteractionTimer: null, petInteractionResolve: null, petInteractionToken: 0,
   petInteractionCooldownUntil: 0, boardSize: 0, autoCollapseTimer: null, hoverCollapseTimer: null,
   pointerInside: false, selectionRevision: 0, nativePointerInside: null,
   hoverExpandTimer: null, hoverPollTimer: null, hoverTrackingStopped: false, petDragging: false,
-  diagnostics: null, diagnosticsBusy: false, diagnosticsFailed: false, diagnosticsResetting: false, diagnosticsTimer: null, diagnosticsStopped: false,
+  diagnostics: null, diagnosticsRequest: null, diagnosticsFailed: false, diagnosticsResetting: false, diagnosticsTimer: null, diagnosticsStopped: false,
 };
 const PET_POSES = new Set(["idle", "hello", "peek", "nod"]);
 
@@ -110,7 +111,7 @@ function applyProvider(profile) {
   $("petQuota").firstElementChild.textContent="未读";
 }
 function shortStatus(card) {
-  return {running:"进行中",waiting:"需要你回复",pending:"待同步",unknown:"状态待确认",idle:"空闲",finished:"已结束",unread:"已完成",read:"已读",failed:"失败"}[displayStatus(card)];
+  return {running:"进行中",waiting:"需要你回复",pending:"待同步",unknown:"状态待确认",idle:"空闲",finished:"已结束",unread:"已完成",read:"已读",failed:"失败",interrupted:"已停止"}[displayStatus(card)];
 }
 function inputRequestState(card,now=Date.now()/1000) {
   const request=card.input_request;
@@ -136,7 +137,7 @@ function displayStatus(card) {
   const input=inputRequestState(card);
   if(input!=="none")return input;
   if(card.provider==="workbuddy"&&card.status==="waiting_user")return state.connected?"waiting":"pending";
-  if(card.provider==="workbuddy"&&card.status==="failed")return "failed";
+  if(card.status==="failed"||card.status==="interrupted")return card.status;
   if(card.provider==="workbuddy"&&card.status==="unknown")return "pending";
   const running=card.status==="running";
   if((running&&(!state.connected||card.sync_pending))||(card.status==="unknown"&&card.last_observed_status==="running"&&card.sync_pending))return "pending";
@@ -156,9 +157,9 @@ function taskRunState(card,now=Date.now()/1000) {
   if(displayStatus(card)==="pending"||runtime.observation_available===false)return {label:"待同步",hint:"运行记录暂未同步，保留上次任务状态"};
   const age=Number.isFinite(runtime.activity_at)?now-runtime.activity_at:null;
   const reportFresh=Number.isFinite(tokens.last_report_at)&&now-tokens.last_report_at<=60&&now-tokens.last_report_at>=-30;
-  if(reportFresh&&tokens.ready&&tokens.tokens_per_min>0)return {label:formatRate(tokens.tokens_per_min)+" t/min",hint:"近60秒上报的 Token 用量，含输入、缓存与输出；属于用量速率"};
   if(runtime.phase==="waiting_user")return {label:"等你回复",hint:"Codex 正在等待你的输入，点击回到原对话回复"};
   if(runtime.pending_tools>0)return {label:age!==null&&age>=180?"等待工具":"工具执行",hint:"已发起工具调用，尚未收到完成记录；本地 Python 等工具执行期间可能没有新增 Token 上报"};
+  if(reportFresh&&tokens.ready&&tokens.tokens_per_min>0)return {label:formatRate(tokens.tokens_per_min)+" t/min",hint:"近60秒上报的 Token 用量，含输入、缓存与输出；属于用量速率"};
   if(age!==null&&age>=180)return {label:"待确认",hint:"较长时间没有新运行记录；可能在思考或等待，需查看原对话确认"};
   if(runtime.phase==="starting")return {label:"等待响应",hint:"回合已开始，尚未观察到首个模型或工具活动"};
   if(runtime.phase==="thinking")return {label:"思考中",hint:"最近记录为思考活动，用量可能延迟上报"};
@@ -233,7 +234,18 @@ function subagentIndicator(card) {
 function updateTaskRow(button,card) {
   const status=displayStatus(card);
   const ag=card.provider==="antigravity",sourceLabel=ag?"Antigravity":state.provider?.label||"Codex";
+  const run=!ag&&["running","pending","waiting"].includes(status)?taskRunState(card):null;
+  const navigation=navigationUsage(card);
+  // Compare display fields, excluding collection timestamps and message bodies.
+  const key=JSON.stringify([sourceLabel,state.filter,state.sourceScope,state.searching,!!state.antigravity,
+    status,card.status,card.name,card.project_label,card.project_key,card.summary,card.can_open,card.sync_pending,
+    card.id===state.selectedThreadId,card.id===state.openingId,state.connected,card.subagents,run,navigation,
+    relativeTime(activityTime(card)),navigation?.last&&relativeTime(navigation.last),
+    state.filter==="frequent"&&state.provider?.id==="workbuddy"&&usageFrequency(card)]);
+  if(button.renderKey===key)return;
+  const ripened=button.dataset.status==="running"&&status==="unread";
   if(state.antigravity)button.dataset.origin=ag?"antigravity":"codex";
+  else delete button.dataset.origin;
   button.dataset.status=status;button.dataset.threadId=card.id;
   button.dataset.projectTone=projectTone(card);
   button.setAttribute("aria-pressed",String(card.id===state.selectedThreadId));
@@ -241,6 +253,7 @@ function updateTaskRow(button,card) {
   button.disabled=card.id===state.openingId||(ag&&(state.transportLost||card.can_open===false));
   button.title=card.name+" · "+shortStatus(card)+"\n"+(card.project_label||"")+" · "+relativeTime(activityTime(card))+"\n"+"点击在 Codex 中打开".replace("Codex",sourceLabel);
   const icon=node("i","task-state");icon.setAttribute("aria-hidden","true");
+  if(ripened)icon.dataset.ripened="true";
   const copy=node("div","task-copy"),title=node("div","task-title-line");
   title.append(node("strong","",card.name));
   const subagents=subagentIndicator(card);
@@ -251,15 +264,17 @@ function updateTaskRow(button,card) {
     }
     button.title+="\n"+subagents.description;
   }
-  const badge=node("span",status==="waiting"?"input-bubble":"row-status",shortStatus(card));
+  const badge=node("span",status==="waiting"?"input-bubble":"row-status",card.id===state.openingId?"正在打开…":shortStatus(card));
   if(status==="waiting")badge.title="点击回到 Codex 回复；保留未读结果".replace("Codex",sourceLabel);
   title.append(badge);
   const meta=node("div","task-meta"),progress=node("span","stage",card.summary||card.project_label||"任务");
   progress.title=card.summary?"最近进展 · "+card.summary:"";
   const frequency=usageFrequency(card);
   if(state.antigravity&&state.sourceScope==="all")meta.append(node("span","source-tag",ag?"反重力":"Codex"));
-  if(state.filter==="frequent"&&state.provider?.id!=="workbuddy"){
-    const opened=navigationUsage(card),known=opened?.count>0;
+  if(state.searching){
+    if(card.summary&&card.project_label&&card.summary!==card.project_label)meta.append(node("span","search-project",card.project_label));
+  }else if(state.filter==="frequent"&&state.provider?.id!=="workbuddy"){
+    const opened=navigation,known=opened?.count>0;
     const count=node("span","frequency-count",known?(opened.complete?"":"至少")+opened.count+"次打开":opened?.last?"近7天未打开":"尚未打开");
     count.title=opened?"近7天从 Monkex 打开 "+opened.count+" 次 · 加权分 "+opened.score+"\n24小时内×3，1–3天×2，3–7天×1；连续重复点按合并":"打开记录尚未同步";
     meta.append(count);button.title+="\n"+count.title;
@@ -270,16 +285,18 @@ function updateTaskRow(button,card) {
   }
   meta.append(progress);
   if(ag){
-    const time=state.filter==="recent"?navigationUsage(card)?.last:activityTime(card);
-    if(time)meta.append(node("time","",relativeTime(time)+(state.filter==="recent"?" 打开":"")));
+    const recent=state.filter==="recent"&&!state.searching;
+    const time=recent?navigationUsage(card)?.last:activityTime(card);
+    if(time)meta.append(node("time","",relativeTime(time)+(recent?" 打开":"")));
   }else if(status==="waiting"&&card.status!=="running"){
     const reply=node("span","row-input-hint",card.provider==="workbuddy"?"回复":"去回复 ↗");meta.append(reply);
   }else if(status==="running"||status==="pending"||status==="waiting"){
-    const observed=taskRunState(card),speed=node("span","row-rate");speed.title=observed.hint.replace(/Codex/g,state.provider?.label||"Codex");
+    const observed=run,speed=node("span","row-rate");speed.title=observed.hint.replace(/Codex/g,state.provider?.label||"Codex");
     const measured=observed.label.includes("t/min"),fan=node("span","token-fan mini-fan");renderTokenFan(fan,measured?card.tokens:null,card.status==="running"&&measured);
     speed.append(fan,node("span","",observed.label));meta.append(speed);
-  }else meta.append(node("time","",state.filter==="recent"&&state.provider?.id!=="workbuddy"?relativeTime(navigationUsage(card)?.last)+" 打开":relativeTime(activityTime(card))));
+  }else meta.append(node("time","",!state.searching&&state.filter==="recent"&&state.provider?.id!=="workbuddy"?relativeTime(navigationUsage(card)?.last)+" 打开":relativeTime(activityTime(card))));
   copy.append(title,meta);button.replaceChildren(icon,copy);
+  button.renderKey=key;
 }
 async function api(path, body) {
   const response = await fetch(path, {
@@ -291,6 +308,7 @@ async function api(path, body) {
   return result;
 }
 function banner(message) {
+  if($("systemBanner").hidden&&!message)return;
   $("systemBanner").textContent = (message || "").replace(/Codex/g,state.provider?.label||"Codex");
   $("systemBanner").hidden = !message;
   syncBoardSize();
@@ -309,13 +327,16 @@ function mode(value, options = {}) {
   cancelAutoCollapse();
   cancelHoverCollapse();
   cancelHoverExpand();
-  if(value==="collapsed"){state.readPlay?.suspend();setSourcePickerOpen(false);}
+  if(value==="collapsed"){state.readPlay?.suspend();setWardrobeOpen(false);setSourcePickerOpen(false);if(!$("runtimeHealth").hidden)setHealthExpanded(false);}
   state.petExpanded = value !== "collapsed";
   if (state.petExpanded) stopPetInteraction();
   document.documentElement.dataset.mode = value;
   $("petShell").hidden = !state.petMode || value !== "collapsed";
   $("appShell").hidden = state.petMode && value === "collapsed";
-  if(value==="compact")syncBoardSize(true,options.activate!==false);
+  if(value==="compact"){
+    if(state.queuedRender){updateCounts();renderList(true);}
+    syncBoardSize(true,options.activate!==false);
+  }
   else if(state.petMode)invokeDesktop("set_pet_view",{view:value,activate:false}).catch(e=>banner("窗口调整失败："+e));
 }
 function updateCounts() {
@@ -337,9 +358,10 @@ function updateCounts() {
   $("petQuota").dataset.state=quota.state;
   $("petQuota").title=$("weeklyQuota").title;
   if((!state.antigravity||workbuddy)&&$("sourcePicker").hidden===false)hideSourcePanel(workbuddy);
-  if(!workbuddy)renderQuotaDetails();
+  const visible=state.mode!=="collapsed"&&!document.hidden;
+  if(visible&&!workbuddy)renderQuotaDetails();
   const groups=boardSets();
-  if(state.antigravity&&!workbuddy)renderSourcePanel();
+  if(visible&&state.antigravity&&!workbuddy)renderSourcePanel();
   if(!workbuddy)renderQuotaFlow($("weeklyQuota"),groups.board.filter(t=>t.provider!=="antigravity"),quota);
   else{
     $("weeklyQuota").title="刷新 WorkBuddy 任务";
@@ -357,7 +379,11 @@ function updateCounts() {
   inputBubble.title=needsInput.length+" 项任务需要你回复 · 点击在 Codex 中打开".replace("Codex",state.provider?.label||"Codex");
   inputBubble.setAttribute("aria-label",inputBubble.title);
   const unread=groups.board.filter(t=>displayStatus(t)==="unread").length;
-  $("boardCount").textContent=groups.board.length;
+  $("boardCount").textContent=state.antigravity&&state.sourceScope==="antigravity"&&!["available","partial"].includes(state.antigravity.state)?"—":groups.board.length;
+  const mood=groups.board.some(t=>displayStatus(t)==="waiting")?"waiting":groups.board.some(t=>displayStatus(t)==="failed")?"error":running?"working":unread?"ready":"rest";
+  $("greetMonkey").dataset.mood=mood;
+  $("petLauncher").dataset.mood=mood;
+  if(visible)renderShortcuts(groups.recent);
   $("recentCount").textContent=groups.recent.length;
   $("frequentCount").textContent=(groups.frequent.length||frequencyReady())?String(groups.frequent.length):"—";
   const treeConnected=state.connected||Boolean(state.sourceScope!=="codex"&&["available","partial"].includes(state.antigravity?.state));
@@ -525,6 +551,36 @@ function renderAgQuotaDetails(ag,now){
   }
 }
 function sourceOptions(){return Array.from(document.querySelectorAll("#sourceSwitch [role=menuitemradio]"));}
+function renderSourceHealth(scope){
+  const ag=state.antigravity,code=ag.code||ag.state;
+  const ready=["available","partial"].includes(ag.state);
+  const reason={
+    permission_required:"反重力对话待授权",settings_open:"请关闭反重力设置页",window_ambiguous:"请只保留当前账号的窗口",
+    window_not_visible:"请还原反重力窗口",bridge_timeout:"反重力窗口响应超时",sidebar_layout_changed:"请打开反重力任务列表",
+    sidebar_unavailable:"请展开反重力项目侧栏",app_unavailable:"请先启动反重力",window_unavailable:"请打开反重力对话窗口",
+    client_window_unavailable:"请切回反重力主窗口",helper_unavailable:"请更新 Monkex 读取组件",unsupported:"当前平台暂不支持反重力桌面读取。",
+    loading:"正在读取反重力对话…"
+  }[code]||"反重力对话待同步";
+  const health={codex:state.connected?"已连接":"待同步",antigravity:ready?"已连接":code==="permission_required"?"待授权":reason,
+    all:state.connected&&ready?"已连接":state.connected||ready?"部分连接":"待同步"};
+  for(const option of sourceOptions()){
+    let label=option.querySelector(".source-health");
+    if(!label){label=node("span","source-health");option.append(label);}
+    label.textContent=health[option.dataset.scope];
+    label.dataset.ready=String(label.textContent==="已连接");
+  }
+  const dot=$("connectionDot"),ok=scope==="all"?state.connected&&ready:scope==="codex"?state.connected:ready;
+  dot.dataset.connected=String(ok);
+  dot.dataset.partial=String(scope==="all"&&!ok&&(state.connected||ready));
+  dot.title=[scope!=="antigravity"?"Codex · "+health.codex:null,scope!=="codex"?"Antigravity · "+health.antigravity:null].filter(Boolean).join(" / ");
+  dot.setAttribute("aria-label",dot.title);
+  $("sourcePickerToggle").dataset.attention=String(!ok);
+  $("agRecovery").hidden=scope==="codex"||ready||state.transportLost||scope==="all"&&!ag.code&&ag.state!=="permission_required";
+  $("agReason").textContent=reason;
+  $("agSettings").hidden=code!=="permission_required";
+  if(code!=="permission_required")$("agGuide").hidden=true;
+  $("agRetry").hidden=["unsupported","loading","helper_unavailable"].includes(code);
+}
 function setSourcePickerOpen(open,focus){
   const menu=$("sourceSwitch"),toggle=$("sourcePickerToggle");
   if(menu.hidden===!open)return;
@@ -546,6 +602,7 @@ function selectSource(scope){
   $("taskList").scrollTop=0;updateCounts();renderList(true);
 }
 function hideSourcePanel(workbuddy){
+  delete $("connectionDot").dataset.partial;
   setSourcePickerOpen(false);
   $("sourcePicker").hidden=true;
   $("sourcePanel").hidden=true;
@@ -577,13 +634,8 @@ function renderSourcePanel(now=Date.now()/1000){
   boardTab.title=scope==="antigravity"?"本机发现的反重力对话，运行状态以可读取的信号为准":scope==="all"?"Codex 未查看与进行中任务，以及最近活跃的反重力对话":"近24小时未查看结果，以及进行中和待回复任务；项目内优先展示未查看结果";
   const ag=agQuotaModel(state.antigravity.quota,now),cx=weeklyQuotaState(state.weeklyUsage,now);
   const windows=codexQuotaResets(state.weeklyUsage,state.usageDetails,state.connected,now);
-  const agSynced=["available","partial"].includes(state.antigravity.state);
-  const inspected=state.connected||agSynced;
   const statusLabel=scope==="all"?"Codex / Antigravity":scope==="codex"?"Codex":"Antigravity";
-  const dot=$("connectionDot");
-  dot.dataset.connected=String(scope==="all"?inspected:scope==="codex"?state.connected:agSynced);
-  dot.title=statusLabel+" · "+(scope==="all"?("Codex "+(state.connected?"已同步":"待同步")+" · Antigravity "+(agSynced?"已同步":"待同步")):dot.dataset.connected==="true"?"已同步":"待同步");
-  dot.setAttribute("aria-label",dot.title);
+  renderSourceHealth(scope);
   $("viewHeading").title="Monkex · "+statusLabel;
   const codexOpen=scope==="all"&&open==="codex",agOpen=scope!=="codex"&&open==="antigravity";
   const details=$("quotaDetails"),panel=$("sourcePanel");
@@ -691,7 +743,12 @@ function setSourceDisclosure(source){
 function setHealthExpanded(expanded) {
   $("runtimeHealth").hidden=!expanded;
   $("runtimeHealthToggle").setAttribute("aria-expanded",String(expanded));
-  if(expanded){$("resetCardDetails").open=false;setQuotaResetExpanded(false);}
+  if(expanded){
+    $("resetCardDetails").open=false;setQuotaResetExpanded(false);
+    renderDiagnostics();
+    refreshDiagnostics();
+    $("runtimeHealthBody").scrollTop=0;
+  }else if(state.healthTick){clearTimeout(state.healthTick);state.healthTick=null;}
   syncBoardSize(false,false);
 }
 function renderQuotaDetails(now=Date.now()/1000) {
@@ -788,14 +845,19 @@ function healthConnectionTiers() {
     {min:0,max:59,key:"poor",label:"不稳",name:"连接不稳定",description:"公开连接表现较差，存在较高的等待或失败风险。建议检查网络或切换节点，再用实际任务验证恢复。"}
   ];
 }
-function renderOperationalHealth(data,now) {
-  const fresh=!state.diagnosticsFailed&&data?.data_state==="current"&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
-  const value=fresh?data?.operational:null;
+// The snapshot owns all observations, including busy/blocked. A current
+// snapshot can still carry a stale task feed alongside fresh public probes.
+function currentDiagnostics(now=Date.now()/1000) {
+  const data=state.diagnostics;
+  return !state.diagnosticsFailed&&Number.isFinite(data?.observed_at)&&Math.abs(now-data.observed_at)<=30?data:null;
+}
+function renderOperationalHealth(data) {
+  const value=data?.data_state==="current"?data.operational:null;
   const states={active:["活跃","ok"],tool_running:["工具中","ok"],waiting_user:["等你回复","notice"],quiet:["待确认","notice"],waiting:["等待响应","notice"],error:["异常","warning"],unknown:["待确认","unknown"],idle:["空闲","unknown"]};
   const selected=states[value?.state]||states.unknown;
   let [label,level]=selected;
   if(value?.state==="tool_running"&&value.level!=="ok"){label="等待工具";level="notice";}
-  const reasons={active:"已观察到近期任务活动。",tool_running:"已观察到工具调用，等待完成记录。",tool_wait:"部分工具较长时间未返回；可以打开原对话确认，当前无法判断工具是否仍在执行。",quiet:"部分任务较长时间没有新活动，需要查看原对话确认。",awaiting_response:"任务已经启动，尚未观察到首个模型或工具响应。",recent_connection_error:"最近回合记录了连接失败，请查看原对话；这里没有执行重连。",recent_task_error:"最近回合记录了执行错误，请查看原对话确认原因。",activity_unconfirmed:"部分任务的运行记录暂不可用，等待同步确认。",sync_unavailable:"运行记录暂未同步，保留上次任务卡片。",idle:"当前没有运行任务，可按需检查连接。"};
+  const reasons={active:"近期有任务活动。",tool_running:"已观察到工具调用，等待完成记录。",tool_wait:"部分工具较长时间未返回；可以打开原对话确认，当前无法判断工具是否仍在执行。",quiet:"暂时没有新活动，请查看原对话。",awaiting_response:"任务已经启动，尚未观察到首个模型或工具响应。",recent_connection_error:"最近回合记录了连接失败，请查看原对话；这里没有执行重连。",recent_task_error:"最近回合记录了执行错误，请查看原对话确认原因。",activity_unconfirmed:"部分任务的运行记录暂不可用，等待同步确认。",sync_unavailable:"运行记录暂未同步，保留上次任务卡片。",idle:"当前没有运行任务，可按需检查连接。"};
   reasons.awaiting_user_input="Codex 正在等你回复，点击任务回到原对话；此提示表示需要输入。";
   const reason=reasons[value?.code]||reasons.sync_unavailable;
   const affected=Number.isInteger(value?.affected_tasks)&&value.affected_tasks>0?value.affected_tasks:0;
@@ -808,20 +870,23 @@ function renderOperationalHealth(data,now) {
   const alert=$("healthRuntimeAlert");alert.dataset.level=level;
   alert.hidden=level==="ok"||value?.state==="idle";
   const scoreLabel="公共连接质量 · "+$("healthScoreValue").textContent+" · "+$("healthBadgeTier").textContent;
-  badge.setAttribute("aria-label",scoreLabel+" · Codex 健康度 · "+label);
-  badge.title=scoreLabel+"\n"+"Codex 健康度 · "+label+"\n"+reason;
+  badge.setAttribute("aria-label",scoreLabel+" · Codex 任务 · "+label);
+  badge.title=scoreLabel+"\n"+"Codex 任务 · "+label+"\n"+reason;
 }
-function renderHealthScore(data,now=Date.now()/1000) {
-  const score=data?.score||{},network=data?.network||{};
-  const current=!state.diagnosticsFailed&&!state.diagnosticsResetting&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
-  const stale=!state.diagnosticsResetting&&(score.grade==="stale"||(network.stale===true&&Number.isFinite(network.checked_at)));
+function renderHealthScore(data) {
+  const current=Boolean(data)&&!state.diagnosticsResetting;
+  const score=current&&data.score||{},network=current&&data.network||{};
+  const stale=score.grade==="stale"||(network.stale===true&&Number.isFinite(network.checked_at));
   const valid=current&&!stale&&["good","fair","poor"].includes(score.grade)&&Number.isFinite(score.value)&&score.value>=0&&score.value<=100;
   const grade=stale?"stale":valid?score.grade:"collecting";
   const confidence=valid?{provisional:"初步",short_check:"短测完成"}[score.confidence]||"初步":stale?"需重测":current||state.diagnosticsResetting?"采样中":"待同步";
   const tiers=healthConnectionTiers(),rounded=valid?Math.round(score.value):null;
   const tier=valid?tiers.find(item=>rounded>=item.min&&rounded<=item.max):null;
   $("healthFace").dataset.expression=tier?tier.key:"unknown";
-  $("healthScoreValue").textContent=valid?Math.round(score.value)+" /100":"—";
+  const reading=$("healthScoreValue");
+  reading.textContent=valid?String(rounded):"—";
+  if(valid)reading.append(node("small",""," /100"));
+  $("runtimeHealth").dataset.tier=tier?.key||"unknown";
   $("healthBadgeValue").textContent=valid?String(Math.round(score.value)):"—";
   $("healthBadgeTier").textContent=tier?tier.label:stale?"重测":confidence==="待同步"?"同步中":confidence;
   $("healthTierName").textContent=tier?tier.name:stale?"采样已过期":"等待评分";
@@ -836,17 +901,17 @@ function renderHealthScore(data,now=Date.now()/1000) {
   $("healthConnectionConfidence").textContent=confidence;
   const reasons={collecting:"正在建立当前节点的参考，需要多轮采样后评分。",stale:"这份采样已过期，请重新检测当前节点。"};
   const noteLabels={partial_coverage:"服务采样尚未齐全。",insufficient_rounds:"独立采样轮数尚不足。",runtime_unconfirmed:"实际 Codex 响应仍待验证。",runtime_quiet:"部分运行任务近期没有新活动。",missing_latency:"延迟数据不足。",failed_latency_floor:"失败请求已纳入延迟评估。",http_restricted:"检测地址限制访问，评分仅作链路参考。",unexpected_response:"检测地址返回了非预期响应。",service_failures:"部分服务连接探测失败。",codex_recent_failures:"近期 Codex 链路探测失败。",official_codex_degraded:"官方报告 Codex 性能下降。",official_codex_outage:"官方报告 Codex 服务中断。",official_other_notice:"官方其他服务有异常报告。",official_status_unknown:"官方状态暂不可用。",short_check_only:"短测反映当前片段，仍需持续观察。"};
-  const notes=Array.isArray(score.notes)?score.notes:[];
+  const notes=!stale&&Array.isArray(score.notes)?score.notes:[];
   const priority=["official_codex_outage","official_codex_degraded","codex_recent_failures","service_failures","http_restricted","unexpected_response","partial_coverage","insufficient_rounds","missing_latency","runtime_quiet","runtime_unconfirmed","official_status_unknown"];
   const reasonCode=priority.find(code=>notes.includes(code));
   $("healthScoreReason").textContent=(current&&reasonCode?noteLabels[reasonCode]+" ":"")+(tier?tier.description:current||state.diagnosticsResetting||stale?reasons[grade]:"正在读取当前链路评分…");
   const count=Number.isInteger(score.sample_count)&&score.sample_count>=0?score.sample_count:0;
   const rounds=Number.isInteger(network.rounds_completed)?network.rounds_completed:Number.isInteger(score.round_count)?score.round_count:0;
   const planned=Number.isInteger(network.rounds_planned)&&network.rounds_planned>0?network.rounds_planned:6;
-  const progress=state.diagnosticsResetting?"新一轮采样即将开始":"公开链路参考 · "+rounds+"/"+planned+" 轮 · "+count+" 次探测";
-  $("healthScoreProgress").textContent=progress+(network.node_changed_at?" · 统计已重置":"");
+  $("healthScoreProgress").textContent=state.diagnosticsResetting?"新一轮采样即将开始":!current?"待同步":
+    "公开链路参考 · "+rounds+"/"+planned+" 轮 · "+count+" 次探测"+(network.node_changed_at?" · 统计已重置":"")+(stale&&rounds?" · 旧数据":"");
   $("healthScoreProgress").title=notes.map(code=>noteLabels[code]).filter(Boolean).join("\n");
-  $("healthRouteNote").hidden=!(network.exit_observed===false&&Number.isFinite(network.checked_at));
+  $("healthRouteNote").hidden=stale||!(network.exit_observed===false&&Number.isFinite(network.checked_at));
   $("healthRouteNote").textContent="出口未确认；切换节点后请重新测量。";
   if(score.components&&valid)$("healthScoreValue").title+="\n"+"可靠性 "+formatRate(score.components.reliability)+"/60 · "+"延迟 "+formatRate(score.components.latency)+"/25 · "+"稳定性 "+formatRate(score.components.stability)+"/15";
   for(const [key,id,suffix]of [["success_percent","healthSuccessRate","%"],["p50_ms","healthP50"," ms"],["p95_ms","healthP95"," ms"],["jitter_ms","healthJitter"," ms"]]){
@@ -855,7 +920,7 @@ function renderHealthScore(data,now=Date.now()/1000) {
 }
 function renderHealthExit(data,now) {
   const network=data?.network||{},exit=network.exit||{};
-  const current=!state.diagnosticsFailed&&!state.diagnosticsResetting&&data?.data_state==="current"&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
+  const current=!state.diagnosticsResetting&&data?.data_state==="current";
   const fresh=value=>current&&!network.stale&&Number.isFinite(value.checked_at)&&now-value.checked_at>=-30&&now-value.checked_at<=300;
   const exitFresh=fresh(exit)&&exit.state==="observed";
   const country=exitFresh&&/^[A-Z]{2}$/.test(exit.country_code||"")?exit.country_code:null;
@@ -865,21 +930,33 @@ function renderHealthExit(data,now) {
   $("healthExitInfo").title="出口仅代表公共检测路径，可能与 Codex 实际路径不同。";
   $("healthExitRegion").title=exitFresh&&/^[A-Z]{3}$/.test(exit.edge_code||"")?"服务边缘机房 "+exit.edge_code:"";
 }
+function updateCheckButton(data=currentDiagnostics()){
+  const network=data?.network,button=$("healthCheckButton");
+  const left=network?Math.max(0,Math.ceil(((state.healthRetryAt||0)-Date.now())/1000)):0;
+  const busy=Boolean(state.diagnosticsResetting||network?.checking);
+  button.disabled=Boolean(busy||network?.blocked||left);
+  button.setAttribute("aria-busy",String(busy));
+  button.textContent=busy?"检测中…":left?left+" 秒后可重测":"重测连接";
+  if(state.healthTick)clearTimeout(state.healthTick);
+  state.healthTick=null;
+  if(left&&!state.diagnosticsStopped&&!$("runtimeHealth").hidden&&!document.hidden)state.healthTick=setTimeout(updateCheckButton,1000);
+}
 function renderDiagnostics(now=Date.now()/1000) {
   const panel=$("runtimeHealth");if(!panel)return;
-  const data=state.diagnostics,activity=data?.activity||{},assessment=data?.assessment||{};
-  const fresh=!state.diagnosticsFailed&&data?.data_state==="current"&&Number.isFinite(data?.observed_at)&&now-data.observed_at<=30&&now-data.observed_at>=-30;
-  renderHealthScore(data,now);
-  renderOperationalHealth(data,now);
+  const data=currentDiagnostics(now),activity=data?.activity||{},assessment=data?.assessment||{};
+  const fresh=data?.data_state==="current";
+  renderHealthScore(data);
+  renderOperationalHealth(data);
+  if(panel.hidden||document.hidden)return;
   renderHealthExit(data,now);
-  const explanations={sync_unavailable:"运行信号暂未同步，恢复连接后再判断。",idle:"当前没有运行任务，可按需检测连接。",network_unavailable:"公开连接探测失败，可检查网络或代理后重测。",openai_path:"公共网络可达，OpenAI 连接较慢或失败，可切换链路后重测。",connection_slow:"本次公共连接耗时较高，可重测并对照任务活动。",reference_path:"公共网络参照探测失败，OpenAI 连接仍可达，可再次检测。",endpoint_response:"连接已建立，检测地址返回 HTTP 限制或错误；请查看状态码。该结果仅代表公开检测地址。",service_notice:"官方报告了服务异常，可能影响部分任务。",quiet:"部分任务较久没有新活动，可对照连接和官方状态判断。",active:"已观察到新活动，可结合输出与任务记录判断进展。",waiting:"运行任务暂未出现新报告，可能在思考、调用工具或等待响应。"};
+  const explanations={sync_unavailable:"运行信号暂未同步，恢复连接后再判断。",idle:"当前没有运行任务，可按需检测连接。",network_unavailable:"公开连接探测失败，可检查网络或代理后重测。",openai_path:"部分 OpenAI 入口连接失败，请检查网络后重测。",connection_slow:"本次公共连接耗时较高，可重测并对照任务活动。",reference_path:"公共网络参照探测失败，OpenAI 连接仍可达，可再次检测。",endpoint_response:"连接已建立，检测地址返回 HTTP 限制或错误；请查看状态码。该结果仅代表公开检测地址。",service_notice:"官方报告了服务异常，可能影响部分任务。",quiet:"部分任务较久没有新活动，可对照连接和官方状态判断。",active:"已观察到新活动，可结合输出与任务记录判断进展。",waiting:"运行任务暂未出现新报告，可能在思考、调用工具或等待响应。"};
   Object.assign(explanations,{tool_running:"当前有工具调用尚未完成，工具执行期间可能没有新增 Token。",tool_wait:"部分工具较长时间未返回，需要确认原对话。",awaiting_response:"已发起任务，等待首个响应。",activity_unconfirmed:"部分任务的记录待同步。",recent_connection_error:"最近回合记录了连接失败。",recent_task_error:"最近回合记录了执行错误。"});
   explanations.awaiting_user_input="Codex 正在等你回复，点击任务回到原对话；此提示表示需要输入。";
   const output=fresh&&Number.isFinite(activity.output_tokens_per_min)?activity.output_tokens_per_min:null;
   $("healthAssessment").textContent=fresh?(explanations[assessment.code]||explanations.waiting):explanations.sync_unavailable;
   $("healthTotalRate").textContent=fresh?formatRate(activity.total_tokens_per_min):"—";
   $("healthOutputRate").textContent=output===null?"—":formatRate(output);
-  $("healthOutputRate").title=output===0?"近 60 秒未收到输出上报；思考与工具活动可能仍在继续":"近 60 秒已上报输出 Token，报告可能延迟";
+  $("healthOutputRate").title=output===null?"":output===0?"近 60 秒未收到输出上报；思考与工具活动可能仍在继续":"近 60 秒已上报输出 Token，报告可能延迟";
   const activityAge=Number.isFinite(activity.last_activity_at)?Math.max(0,now-activity.last_activity_at):null;
   $("healthLastActivity").textContent=fresh?"最近活动 "+healthAge(activityAge)+" · "+(Number.isInteger(data.running_tasks)?data.running_tasks:0)+" 项运行":"最近活动待同步";
   const network=data?.network||{},checks=!state.diagnosticsResetting&&Array.isArray(network.checks)?network.checks:[];
@@ -891,24 +968,43 @@ function renderDiagnostics(now=Date.now()/1000) {
   }
   const official=data?.official||{},incidents=Array.isArray(official.incidents)?official.incidents:[],components=Array.isArray(official.components)?official.components:[];
   const officialState={operational:"官方：暂无已知异常",degraded:"官方：报告服务异常",unknown:"官方状态暂不可用"}[official.state]||"官方状态待检测";
+  // Surface current failures even when the rolling score is high. Keep
+  // observed endpoint responses separate from the health of a conversation.
+  const notice=$("healthNetworkNotice");
+  const failure=!network.stale&&checks.find(c=>["codex","api","auth"].includes(c.id)&&
+    ["timeout","dns_error","tls_error","unreachable","http_error"].includes(c.state));
+  const endpoint={codex:"Codex",api:"API",auth:"登录服务"};
+  const serviceAlert=!official.stale&&official.state==="degraded";
+  const interruption=serviceAlert&&data?.score?.notes?.includes("official_codex_outage");
+  notice.textContent=interruption?"官方报告 Codex 服务中断。":serviceAlert?officialState:failure?
+    "本轮检测 · "+endpoint[failure.id]+" · "+healthNetworkText(failure):"";
+  notice.hidden=!notice.textContent;
   $("healthOfficial").textContent=officialState+(official.stale?" · 旧数据":"")+(incidents.length?" · "+String(incidents[0].name||""):"");
   $("healthOfficial").title=components.map(item=>String(item.name)+": "+String(item.status)).join("\n")+(official.checked_at?"\n"+"检查于 "+healthTime(official.checked_at):"");
   const componentStates={operational:"正常",degraded_performance:"性能下降",partial_outage:"部分中断",major_outage:"服务中断",under_maintenance:"维护中"};
   $("healthOfficialComponents").hidden=!components.length;
   $("healthOfficialComponents").textContent=components.map(item=>String(item.name)+" · "+(componentStates[item.status]||"状态未知")).join(" / ");
-  $("healthCheckTime").textContent=network.blocked?"检测超时，等待系统连接结束后重试":state.diagnosticsResetting||network.checking?"连接检测中…":network.checked_at?"检查于 "+healthTime(network.checked_at)+(network.stale?" · 旧数据":""):"尚未检测连接";
-  $("healthCheckTime").title=network.route==="system_proxy"?"检测采用系统代理；Codex 实际链路可能不同":"检测采用当前系统链路，可能经过 VPN 隧道";
-  $("healthCheckButton").disabled=Boolean(state.diagnosticsBusy||network.checking||network.blocked);
-  $("healthCheckButton").setAttribute("aria-busy",String(Boolean(state.diagnosticsBusy||network.checking)));
-  const tasks=Array.isArray(data?.tasks)?data.tasks:[],issues=fresh&&Array.isArray(data?.recent_issues)?data.recent_issues:[],list=$("healthTaskList"),scroll=list.scrollTop;
-  $("healthTaskSummary").textContent="各任务运行信号 · "+tasks.length+(fresh&&activity.quiet_tasks>0?" · "+activity.quiet_tasks+" 项静默":"");
+  $("healthCheckTime").textContent=state.diagnosticsResetting?"连接检测中…":!data?"待同步":network.blocked?"检测超时，等待系统连接结束后重试":network.checking?"连接检测中…":network.checked_at?"检查于 "+healthTime(network.checked_at)+(network.stale?" · 旧数据":""):"尚未检测连接";
+  $("healthCheckTime").title=!network.route?"":network.route==="system_proxy"?"检测采用系统代理；Codex 实际链路可能不同":"检测采用当前系统链路，可能经过 VPN 隧道";
+  if(!data&&$("healthCheckError").dataset.accepted==="true")$("healthCheckError").hidden=true;
+  updateCheckButton(data);
+  const cadence=$("healthSchedule");
+  cadence.hidden=!network.schedule||(network.schedule!=="idle"&&!Number.isFinite(network.interval_seconds));
+  cadence.textContent=cadence.hidden?"":network.schedule==="idle"?"空闲 · 已暂停自动检测":
+    (network.schedule==="recovery"?"连接恢复检测":"自动检测")+" · "+network.interval_seconds+" 秒";
+  const tasks=fresh&&Array.isArray(data.tasks)?data.tasks:[],issues=fresh&&Array.isArray(data.recent_issues)?data.recent_issues:[],list=$("healthTaskList"),scroll=list.scrollTop;
+  const target=[...issues,...tasks.filter(t=>t.signal==="waiting_user"),...tasks.filter(t=>t.signal==="quiet")].find(item=>state.threads?.some(t=>t.id===item.id&&t.provider!=="antigravity"));
+  const jump=$("healthIssue");
+  jump.hidden=!target;jump.dataset.target=target?.id||"";
+  jump.textContent=target?"查看对话 · "+target.name:"";
+  $("healthTaskSummary").textContent=fresh?"各任务运行信号 · "+tasks.length+(activity.quiet_tasks>0?" · "+activity.quiet_tasks+" 项静默":""):"运行信号待同步";
   list.replaceChildren();
   for(const task of tasks){
     const row=node("li","health-task"),title=node("div","health-task-title");
     const name=node("strong","",String(task.name||"任务"));name.title=String(task.name||"任务");
-    title.append(name,node("span","",fresh?healthAge(task.activity_age_seconds):"待同步"));
-    row.dataset.signal=fresh?String(task.signal||"unknown"):"unknown";
-    const meta=node("p","",fresh&&task.signal==="waiting_user"?"需要你回复 · 在 Codex 原对话中继续":healthPhase(task.phase)+" · "+"上报输出 "+(fresh?formatRate(task.output_tokens_per_min):"—")+"/min");
+    title.append(name,node("span","",healthAge(task.activity_age_seconds)));
+    row.dataset.signal=String(task.signal||"unknown");
+    const meta=node("p","",task.signal==="waiting_user"?"需要你回复 · 在 Codex 原对话中继续":healthPhase(task.phase)+" · "+"上报输出 "+formatRate(task.output_tokens_per_min)+"/min");
     meta.title=[task.model,task.effort].filter(value=>typeof value==="string").join(" · ")+" · "+"最近上报 "+healthAge(task.report_age_seconds);
     row.append(title,meta);list.append(row);
   }
@@ -923,24 +1019,45 @@ function renderDiagnostics(now=Date.now()/1000) {
 }
 async function refreshDiagnostics(check=false) {
   if(state.provider?.id==="workbuddy")return;
-  if(state.diagnosticsBusy||state.diagnosticsStopped)return;
-  state.diagnosticsBusy=true;state.diagnosticsResetting=check;renderDiagnostics();
+  if(state.diagnosticsStopped||state.diagnosticsResetting||(!check&&state.diagnosticsRequest))return;
+  // Manual retests supersede passive reads. Only the owning request updates the panel.
+  state.diagnosticsRequest?.abort();
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+  state.diagnosticsRequest=controller;state.diagnosticsResetting=check;
+  if(check){$("healthCheckError").hidden=true;renderDiagnostics();}
   try{
     const response=await fetch(check?"/api/diagnostics/check":"/api/diagnostics",{cache:"no-store",signal:controller.signal,...(check?{method:"POST",headers:{"Content-Type":"application/json","X-Work-Twin":"1"},body:JSON.stringify({reset:true})}:{})});
     if(!response.ok)throw Error("运行检测暂不可用，请稍后重试");
     const data=await response.json();
+    if(controller!==state.diagnosticsRequest)return;
     if(!data||!Number.isFinite(data.observed_at)||!data.activity)throw Error("运行检测暂不可用，请稍后重试");
-    state.diagnostics=data;state.diagnosticsFailed=false;$("healthCheckError").hidden=true;
+    state.diagnostics=data;state.diagnosticsFailed=false;
+    state.healthRetryAt=Date.now()+Math.max(0,Number(data.network?.retry_after_seconds)||0)*1000;
+    if(check){
+      const notice=$("healthCheckError"),accepted=data.network?.check_accepted;
+      notice.hidden=typeof accepted!=="boolean";
+      notice.dataset.accepted=String(accepted===true);
+      notice.textContent=accepted?"已开始新一轮连接检测":"本次未启动，请稍后重试";
+      state.checkNoticeAt=Date.now();
+    }else if(Date.now()-(state.checkNoticeAt||0)>5500)$("healthCheckError").hidden=true;
   }catch(error){
+    if(controller!==state.diagnosticsRequest)return;
     state.diagnosticsFailed=true;
-    if(check){$("healthCheckError").textContent="运行检测暂不可用，请稍后重试";$("healthCheckError").hidden=false;}
+    if(check){$("healthCheckError").dataset.accepted="false";$("healthCheckError").textContent="运行检测暂不可用，请稍后重试";$("healthCheckError").hidden=false;}
   }finally{
-    clearTimeout(timeout);state.diagnosticsBusy=false;state.diagnosticsResetting=false;renderDiagnostics();
+    clearTimeout(timeout);
+    if(controller===state.diagnosticsRequest){
+      state.diagnosticsRequest=null;state.diagnosticsResetting=false;renderDiagnostics();
+      const fast=!state.diagnosticsFailed&&(state.diagnostics?.network?.checking||!$("runtimeHealth").hidden);
+      clearTimeout(state.diagnosticsTimer);
+      if(!state.diagnosticsStopped)state.diagnosticsTimer=setTimeout(refreshDiagnostics,fast?1000:5000);
+    }
   }
 }
 function stopDiagnostics() {
-  state.diagnosticsStopped=true;clearInterval(state.diagnosticsTimer);
+  state.diagnosticsRequest?.abort();state.diagnosticsRequest=null;
+  clearTimeout(state.healthTick);
+  state.diagnosticsStopped=true;clearTimeout(state.diagnosticsTimer);
 }
 function activityTime(card) {
   const seconds=value=>typeof value==="number"?value:typeof value==="string"?Date.parse(value)/1000:NaN;
@@ -987,20 +1104,49 @@ function frequentEligible(card,now=Date.now()/1000) {
   if(frequencyPriority(card)<3)return true;
   return (navigationUsage(card,now)?.last||0)>now-72*3600||!!frequency&&frequency.count>=1&&frequency.last>now-72*3600;
 }
-function boardSets(now=Date.now()/1000) {
+function scopedThreads(){
   const scope=state.antigravity?state.sourceScope||"all":"all";
-  const threads=state.threads.filter(t=>scope==="all"||scope===(t.provider==="antigravity"?"antigravity":"codex"));
+  return state.threads.filter(t=>scope==="all"||scope===(t.provider==="antigravity"?"antigravity":"codex"));
+}
+function boardSets(now=Date.now()/1000) {
+  const scope=state.antigravity?state.sourceScope||"all":"all",threads=scopedThreads();
   const active=t=>t.input_request?.pending===true||t.status==="running"||(t.provider==="antigravity"&&t.status==="waiting_user")||(t.provider==="workbuddy"&&["waiting_user","unknown"].includes(t.status))||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true);
   const age=t=>activityTime(t)?Math.max(0,now-activityTime(t)):Infinity;
-  const recentActivity=threads.filter(t=>scope==="antigravity"||state.provider?.id==="workbuddy"||active(t)||age(t)<=86400);
+  const recentActivity=threads.filter(t=>scope==="antigravity"||state.provider?.id==="workbuddy"||active(t)||age(t)<=86400||
+    (t.provider==="antigravity"&&t.can_open===true&&!activityTime(t)));
   return {
     recent:state.provider?.id==="workbuddy"?recentActivity:threads.filter(t=>(navigationUsage(t,now)?.last||0)>0),
-    board:recentActivity.filter(t=>t.provider==="antigravity"||active(t)||t.unread),
+    board:recentActivity.filter(t=>t.provider==="antigravity"||active(t)||t.unread||
+      (t.status==="failed"&&state.provider?.id!=="workbuddy"&&age(t)<=300)),
     frequent:threads.filter(t=>frequentEligible(t,now)),
   };
 }
+function previousConversation(recent,now=Date.now()/1000){
+  const latest=recent.map(card=>({card,order:navigationUsage(card,now)?.order||0}))
+    .filter(({order})=>order>0).sort((a,b)=>b.order-a.order);
+  const current=state.selectedThreadId||latest[0]?.card.id;
+  return latest.find(({card})=>card.id!==current&&(card.provider==="antigravity"?card.can_open!==false&&!state.transportLost:state.connected))?.card;
+}
+function renderShortcuts(recent){
+  const previous=$("previousTask"),target=previousConversation(recent);
+  previous.hidden=state.provider?.id==="workbuddy";
+  previous.disabled=!target||!!state.openingId;
+  previous.dataset.target=target?.id||"";
+  previous.title=target?"返回上一个对话"+" · "+target.name:"打开两个对话后可快速返回";
+  previous.setAttribute("aria-label",previous.title);
+  $("retryOpen").disabled=!state.threads.some(t=>t.id===state.failedOpenId&&t.can_open!==false);
+}
+function searchResults(query,now){
+  const normalize=value=>String(value||"").normalize("NFKC").toLowerCase();
+  const words=normalize(query).trim().split(/\s+/);
+  return scopedThreads().filter(card=>{
+    const text=normalize([card.name,card.project_label,card.summary].join(" "));
+    return words.every(word=>text.includes(word));
+  }).sort((a,b)=>(navigationUsage(b,now)?.order||0)-(navigationUsage(a,now)?.order||0)||activityTime(b)-activityTime(a));
+}
 function filtered() {
   const now=Date.now()/1000;
+  if(state.searching)return searchResults(state.query,now);
   const rank=t=>t.input_request?.pending===true?(t.unread?0:1):t.provider==="antigravity"?(t.status==="waiting_user"?1:t.status==="running"?3:4):t.status==="running"||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true)?3:state.filter==="recent"&&!t.unread?2:0;
   const sorted=(boardSets(now)[state.filter]||[]).sort(state.filter==="frequent"?(a,b)=>{
     if(state.provider?.id!=="workbuddy"){
@@ -1020,7 +1166,7 @@ function projectIdentity(card) {
   return String(card.project_key||card.cwd||card.project_label||"未关联项目");
 }
 function flatTaskView() {
-  return state.filter==="frequent"||(state.filter==="recent"&&state.provider?.id!=="workbuddy");
+  return state.searching||state.filter==="frequent"||(state.filter==="recent"&&state.provider?.id!=="workbuddy");
 }
 function projectLabel(card) {
   if(card.project_label)return String(card.project_label);
@@ -1050,22 +1196,26 @@ function projectHeading(group) {
   return heading;
 }
 function renderList(force=false) {
+  if(state.mode==="collapsed"||document.hidden){state.queuedRender=true;return;}
   const list=$("taskList");
   const existing=new Map([...list.querySelectorAll("[data-thread-id]")].map(row=>[row.dataset.threadId,row]));
   const wantedCards=filtered();
+  if(state.searching)$("matchCount").textContent=String(wantedCards.length);
   $("syncLabel").textContent=wantedCards.length+" 项 · "+(state.observedAt?relativeTime(state.observedAt):"同步中");
   if(!force && state.listBusy) {
     const wanted=new Set(wantedCards.map(t=>t.id));
-    const priorityChanged=wantedCards.some(card=>existing.get(card.id)?.dataset.status!==displayStatus(card));
-    // Keep routine activity refreshes stable under hover/focus. State changes
-    // apply the unread/read/running priority immediately, using the old badges.
+    // Keep click targets steady while the pointer or focus is inside the list.
     for(const card of wantedCards){const row=existing.get(card.id);if(row)updateTaskRow(row,card);}
-    if(!priorityChanged&&existing.size===wanted.size&&[...existing.keys()].every(id=>wanted.has(id))){state.queuedRender=true;syncBoardSize();return;}
+    if(existing.size===wanted.size&&[...existing.keys()].every(id=>wanted.has(id))){state.queuedRender=true;return;}
   }
   state.queuedRender=false;
   const rows=[];
   for(const group of flatTaskView()?[{cards:wantedCards}]:projectGroups(wantedCards)){
-    if(group.key)rows.push(projectHeading(group));
+    if(group.key){
+      const current=list.children[rows.length];
+      if(current?.className==="project-heading"&&current.dataset.projectTone===group.tone&&current.children[1].textContent===group.label&&current.children[2].textContent===String(group.cards.length))rows.push(current);
+      else rows.push(projectHeading(group));
+    }
     for(const t of group.cards){
       const b=existing.get(t.id)||node("button","task-button");b.type="button";
       if(!existing.has(t.id))b.addEventListener("click",()=>selectThread(t.id));
@@ -1077,11 +1227,18 @@ function renderList(force=false) {
     const empty=state.filter==="board"?(state.connected?(workbuddy?"暂无未查看结果或进行中任务\n最近结果可在「最近记录」找回":"暂无未查看结果或进行中任务\n已查看的对话可在「常用对话」找回"):"运行状态待同步"):state.filter==="frequent"?
       (workbuddy?(frequencyReady()?"近7天独立运行满2次的对话收录到这里":"运行频次待同步"):"近72小时打开或运行过的对话会显示在这里"):workbuddy?"近24小时暂无记录":"从 Monkex 打开对话后，会记录在这里";
     const agEmpty=state.antigravity&&state.sourceScope==="antigravity"&&state.filter==="board";
-    const agEmptyText=({permission_required:"请在系统设置中允许辅助功能，以读取反重力对话。",unsupported:"当前平台暂不支持反重力桌面读取。",app_unavailable:"请先打开反重力桌面客户端。",sidebar_unavailable:"请返回反重力对话窗口，展开要查看的项目侧栏。",helper_unavailable:"此版本缺少反重力读取组件。",loading:"正在读取反重力对话…"})[state.antigravity?.code||state.antigravity?.state]||"暂未读取到反重力对话";
-    rows.push(node("p","empty-note",agEmpty?agEmptyText:workbuddy?empty.replace("最近记录","全部任务"):empty));
+    const agEmptyText=({permission_required:"点「去设置」，允许 Monkex 访问反重力对话。",unsupported:"当前平台暂不支持反重力桌面读取。",app_unavailable:"请先打开反重力桌面客户端。",sidebar_unavailable:"请返回反重力对话窗口，展开要查看的项目侧栏。",helper_unavailable:"此版本缺少反重力读取组件。",loading:"正在读取反重力对话…"})[state.antigravity?.code||state.antigravity?.state]||"暂未读取到反重力对话";
+    rows.push(node("p","empty-note",state.searching?"没有匹配的对话":agEmpty?($("agRecovery").hidden?agEmptyText:"对话连接后将在这里显示"):workbuddy?empty.replace("最近记录","全部任务"):empty));
   }
-  const scroll=$("taskList").scrollTop;
-  $("taskList").replaceChildren(...rows);$("taskList").scrollTop=scroll;
+  const focused=list.contains(document.activeElement)?document.activeElement:null;
+  const anchor=force?null:focused||list.querySelector(".task-button:hover");
+  const before=anchor?.getBoundingClientRect().top,scroll=list.scrollTop;
+  if(rows.length!==list.children.length||rows.some((row,i)=>list.children[i]!==row)){
+    list.replaceChildren(...rows);
+    if(focused?.isConnected)focused.focus({preventScroll:true});
+    list.scrollTop=scroll;
+    if(anchor?.isConnected)list.scrollTop+=anchor.getBoundingClientRect().top-before;
+  }
   syncBoardSize();
 }
 async function refresh(force=false) {
@@ -1114,8 +1271,8 @@ async function refresh(force=false) {
     state.weeklyUsage=data.health?.usage?.weekly||null;
     state.usageDetails=data.health?.usage?.details||null;
     banner(data.error||"");
-    if(!data.loading||state.antigravity) renderList(force);
     updateCounts();
+    if(!data.loading||state.antigravity)renderList(force);
   }catch(e){
     state.transportLost=true;
     if(state.antigravity){
@@ -1139,7 +1296,10 @@ function positionHealthPopover() {
   const top=button.bottom-root.top+9;
   panel.style.left=left+"px";panel.style.top=top+"px";
   panel.style.setProperty("--health-anchor-x",(center-left)+"px");
-  $("runtimeHealthBody").style.maxHeight=Math.max(48,Math.min(230,root.height-top-40))+"px";
+  const body=$("runtimeHealthBody");
+  // The title and retest footer can wrap independently of the scroll area.
+  const frame=panel.offsetHeight-body.offsetHeight;
+  body.style.maxHeight=Math.max(0,Math.min(230,Math.floor(root.height-top-frame-10)))+"px";
 }
 function syncBoardSize(force=false,activate=true) {
   if(state.mode!=="compact")return;
@@ -1154,7 +1314,7 @@ function syncBoardSize(force=false,activate=true) {
   const chromeHeight=listTop-app.getBoundingClientRect().top+(parseFloat(appStyle.borderBottomWidth)||0);
   // The native monitor work area (or browser viewport) sets the visible limit.
   const maxHeight=state.provider?.id==="workbuddy"?420:Infinity;
-  const height=Math.max(boardHeight(contentHeight,chromeHeight,maxHeight),health&&!health.hidden?300:0);
+  const height=Math.max(boardHeight(contentHeight,chromeHeight,maxHeight),health&&!health.hidden?346:0);
   if(!force&&height===state.boardSize){positionHealthPopover();return;}
   state.boardSize=height;document.documentElement.style.setProperty("--board-height",height+"px");
   positionHealthPopover();
@@ -1202,7 +1362,7 @@ function stopHoverTracking() {
 }
 function scheduleHoverCollapse() {
   state.pointerInside=false;cancelHoverCollapse();
-  if(!state.petMode||state.mode!=="compact"||state.pinned||state.navigation?.pending)return;
+  if(!state.petMode||state.mode!=="compact"||state.pinned||state.navigation?.pending||state.searching&&document.activeElement===$("taskSearch"))return;
   state.hoverCollapseTimer=setTimeout(()=>{
     state.hoverCollapseTimer=null;
     if(!state.pointerInside&&!state.pinned&&state.mode==="compact"&&!state.navigation?.pending)mode("collapsed");
@@ -1222,6 +1382,7 @@ function onWindowFocus(event) {
   // Task navigation owns its success/read-feedback timer and error visibility.
   // Native window focus keeps ordinary control-to-control focus changes local.
   if(event.detail?.focused!==false)return;
+  setWardrobeOpen(false);
   setSourcePickerOpen(false);
   if(state.petMode&&state.mode==="compact"&&!state.pinned&&!state.navigation?.pending){
     mode("collapsed");
@@ -1238,10 +1399,11 @@ function recordOpened(id,result) {
 }
 async function selectThread(id) {
   cancelAutoCollapse();
+  openNotice("");
   const revision=++state.selectionRevision;
   const awaitingInput=state.threads.find(card=>card.id===id)?.input_request?.pending===true;
   const opened=await state.navigation.navigate(id,{acknowledge:!awaitingInput});
-  if(opened&&revision===state.selectionRevision&&!state.pinned&&state.petMode&&$("systemBanner").hidden){
+  if(opened&&revision===state.selectionRevision&&!state.pinned&&state.petMode&&$("systemBanner").hidden&&$("openNotice").hidden){
     state.autoCollapseTimer=setTimeout(()=>{
       state.autoCollapseTimer=null;
       if(revision===state.selectionRevision&&!state.pinned&&state.mode==="compact"&&!state.navigation.pending)mode("collapsed");
@@ -1310,7 +1472,106 @@ function bindPetDrag() {
     mode("compact");
   };
 }
+function openNotice(message,id){
+  state.failedOpenId=id||null;
+  $("openNotice").hidden=!message;
+  $("openMessage").textContent=typeof englishSystemMessage==="function"?englishSystemMessage(message):message;
+  $("retryOpen").hidden=!id;
+  $("retryOpen").disabled=!state.threads.some(t=>t.id===id&&t.can_open!==false);
+  if(message)syncBoardSize(false,false);
+}
+function setSearch(open,focus=true){
+  if(open&&!state.searching)state.preSearchScroll=$("taskList").scrollTop;
+  state.searching=open;
+  $("searchBar").hidden=!open;
+  $("startSearch").hidden=open;
+  $("startSearch").setAttribute("aria-expanded",String(open));
+  for(const button of document.querySelectorAll("[data-filter]"))button.hidden=open;
+  if(!open)state.query=$("taskSearch").value="";
+  renderList(true);
+  $("taskList").scrollTop=open?0:state.preSearchScroll||0;
+  if(focus)$(open?"taskSearch":"startSearch").focus({preventScroll:true});
+}
+function bindQuickActions(){
+  $("startSearch").onclick=()=>setSearch(true);
+  $("closeSearch").onclick=()=>setSearch(false);
+  $("taskSearch").oninput=event=>{
+    state.query=event.target.value;
+    $("taskList").scrollTop=0;renderList(true);
+  };
+  $("taskSearch").onkeydown=event=>{
+    if(event.isComposing)return;
+    if(event.key==="ArrowDown"||event.key==="Enter"){
+      const first=$("taskList").querySelector(".task-button:not(:disabled)");
+      if(event.key==="Enter")first?.click();else first?.focus();
+      event.preventDefault();
+    }
+  };
+  $("previousTask").onclick=event=>{
+    const id=event.currentTarget.dataset.target;
+    if(id&&id===previousConversation(boardSets().recent)?.id)selectThread(id);
+  };
+  $("retryOpen").onclick=()=>{if(state.failedOpenId)selectThread(state.failedOpenId);};
+  $("dismissNotice").onclick=()=>{openNotice("");syncBoardSize(false,false);};
+  $("agSettings").onclick=async()=>{
+    const guide=$("agGuide"),button=$("agSettings");
+    guide.dataset.instructions??=guide.textContent;
+    guide.hidden=false;button.disabled=true;syncBoardSize(false,false);
+    try{
+      const result=await api("/api/antigravity/accessibility",{});
+      guide.textContent=result.ok&&result.revealed?guide.dataset.instructions:"「隐私与安全」→「设备控制和数据访问」或「辅助功能」→「+」，按 ⇧⌘G 输入 ~/Applications/Monkex.app，添加并开启后点「重新检测」。";
+    }catch(error){banner(error.message);}
+    finally{button.disabled=false;syncBoardSize(false,false);}
+  };
+  $("agRetry").onclick=async()=>{
+    const retry=$("agRetry"),before=state.antigravity?.observed_at;
+    retry.disabled=true;retry.textContent="检测中…";
+    try{
+      await api("/api/antigravity/refresh",{});
+      for(const ms of [450,1000,2000,3000]){
+        await new Promise(done=>setTimeout(done,ms));
+        await refresh();
+        if(state.antigravity?.observed_at!==before||$("agRecovery").hidden)break;
+      }
+    }catch(error){banner(error.message);}
+    finally{retry.disabled=false;retry.textContent="重新检测";}
+  };
+  $("showAgTasks").onclick=()=>{
+    if(state.searching)setSearch(false,false);
+    setSourceDisclosure(null);selectSource("antigravity");renderSourcePanel();
+    document.querySelector('[data-filter="board"]').click();
+    ($("taskList").querySelector(".task-button:not(:disabled)")||(!$("agSettings").hidden?$("agSettings"):$("sourcePickerToggle"))).focus();
+  };
+  $("healthIssue").onclick=event=>{
+    const id=event.currentTarget.dataset.target;
+    if(id&&state.threads.some(t=>t.id===id)){setHealthExpanded(false);selectThread(id);}
+  };
+}
+function setWardrobeOpen(open,restore=false){
+  const panel=$("monkeeWardrobe"),toggle=$("greetMonkey");
+  if(panel.hidden===!open)return;
+  panel.hidden=!open;
+  toggle.setAttribute("aria-expanded",String(open));
+  if(open){
+    setSourcePickerOpen(false);
+    if(!$("runtimeHealth").hidden)setHealthExpanded(false);
+    panel.querySelector('[data-color][aria-pressed="true"]')?.focus({preventScroll:true});
+  }else if(restore)toggle.focus({preventScroll:true});
+}
 function bind() {
+  bindQuickActions();
+  const wardrobe=$("monkeeWardrobe"),avatar=$("greetMonkey");
+  avatar.onclick=()=>setWardrobeOpen(wardrobe.hidden,true);
+  $("outfitDone").onclick=()=>setWardrobeOpen(false,true);
+  const outsideWardrobe=event=>{
+    if(!wardrobe.hidden&&!avatar.contains(event.target)&&!wardrobe.contains(event.target))setWardrobeOpen(false);
+  };
+  document.addEventListener("focusin",outsideWardrobe);
+  document.addEventListener("pointerdown",outsideWardrobe);
+  // Any new intentional interaction takes precedence over a previous jump.
+  for(const type of ["pointerdown","keydown","wheel"]){
+    document.addEventListener(type,cancelAutoCollapse,{capture:true,passive:true});
+  }
   const sourcePicker=$("sourcePicker"),sourceToggle=$("sourcePickerToggle"),sourceMenu=$("sourceSwitch");
   sourceToggle.onclick=()=>setSourcePickerOpen(sourceMenu.hidden,"toggle");
   sourceToggle.onkeydown=event=>{
@@ -1334,7 +1595,7 @@ function bind() {
     };
   }
   window.addEventListener("work-twin-window-focus",onWindowFocus);
-  window.addEventListener("blur",()=>setSourcePickerOpen(false));
+  window.addEventListener("blur",()=>{setWardrobeOpen(false);setSourcePickerOpen(false);});
   $("petInputBubble").onpointerdown=event=>{event.stopPropagation();cancelHoverExpand();};
   $("petInputBubble").onclick=()=>{
     const waiting=state.threads.filter(card=>inputRequestState(card)==="waiting").sort((a,b)=>activityTime(b)-activityTime(a));
@@ -1351,9 +1612,15 @@ function bind() {
     if(!$("runtimeHealth").hidden&&!event.target.closest("#runtimeHealth, #runtimeHealthToggle"))setHealthExpanded(false);
   });
   document.addEventListener("keydown",event=>{
+    if(event.isComposing)return;
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&state.mode==="compact"){
+      event.preventDefault();setSourcePickerOpen(false);setHealthExpanded(false);setSearch(true);return;
+    }
     if(event.key!=="Escape")return;
+    if(!wardrobe.hidden){event.preventDefault();setWardrobeOpen(false,true);return;}
     if(!sourceMenu.hidden){event.preventDefault();setSourcePickerOpen(false,"toggle");return;}
     if(!$("runtimeHealth").hidden){setHealthExpanded(false);$("runtimeHealthToggle").focus();return;}
+    if(state.searching){event.preventDefault();setSearch(false);return;}
     if(!state.antigravity||!state.sourceExpanded)return;
     const id=state.sourceExpanded==="codex"?"codexSummary":"agSummary";
     setSourceDisclosure(null);renderSourcePanel();$(id).focus();
@@ -1368,10 +1635,10 @@ function bind() {
     getCard:id=>state.threads.find(card=>card.id===id),
     isConnected:id=>id.startsWith("ag:")?Boolean(!state.transportLost&&state.antigravity&&state.threads.some(t=>t.id===id&&t.provider==="antigravity"&&t.can_open!==false)):state.connected,
     api,
-    onPending:id=>{state.openingId=id;renderList();},
+    onPending:id=>{state.openingId=id;renderShortcuts(boardSets().recent);renderList();},
     onOpened:recordOpened,
     onRead:()=>{state.viewRevision+=1;updateCounts();renderList();},
-    onError:banner,
+    onError:openNotice,
     readPlay:state.readPlay,
   });
   $("collapseButton").onclick=()=>mode(state.petMode?"collapsed":"compact");
@@ -1400,7 +1667,11 @@ async function init() {
   applyProvider(window.MONKEX_PROVIDER);
   if(state.petMode)document.documentElement.classList.add("pet-mode");
   const visibility=()=>{document.documentElement.dataset.pageHidden=String(document.hidden);};
-  visibility();document.addEventListener("visibilitychange",()=>{visibility();if(document.hidden)stopQuotaCoinFeedback();updateCounts();});
+  visibility();document.addEventListener("visibilitychange",()=>{
+    visibility();
+    if(document.hidden){stopQuotaCoinFeedback();stopPetInteraction();return;}
+    updateCounts();renderList(true);renderDiagnostics();refresh();
+  });
   window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{stopQuotaCoinFeedback();updateCounts();});
   window.addEventListener("pagehide",()=>{document.documentElement.dataset.pageHidden="true";});
   bind();
@@ -1414,19 +1685,20 @@ async function init() {
   mode(state.petMode&&!state.pinned&&params.get("expanded")!=="1"?"collapsed":"compact");
   if(state.petMode&&window.__TAURI__?.core?.invoke)pollNativePointer();
   refreshDiagnostics();
-  state.diagnosticsTimer=setInterval(refreshDiagnostics,5000);
   await refresh();
   document.documentElement.dataset.monkexBoot="ready";
   try{sessionStorage.removeItem("monkex-boot-retry");}catch{}
-  setInterval(refresh,5000);
+  let eventTimer=null;
+  const poll=setInterval(()=>{if(!eventTimer)refresh();},5000);
   const events=new EventSource("/api/events");
+  window.addEventListener("pagehide",()=>{clearTimeout(eventTimer);clearInterval(poll);events.close();});
   for(const name of ["feed_updated","task_started","user_gate_required","user_gate_resolved","codex_event"]){
     events.addEventListener(name,e=>{
       if(name==="codex_event"){
         const payload=JSON.parse(e.data||"{}");
         if(!["turn/completed","turn/started","item/completed"].includes(payload.method))return;
       }
-      refresh();
+      if(!eventTimer)eventTimer=setTimeout(()=>{eventTimer=null;refresh();},140);
     });
   }
   // SSE is an update hint; the polled task and quota responses own their health.

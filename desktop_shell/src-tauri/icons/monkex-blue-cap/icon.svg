@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+ <defs>
+   <clipPath id="tile"><rect x="8" y="8" width="112" height="112" rx="27"/></clipPath>
+   <linearGradient id="lagoon" x1=".2" y1="0" x2=".6" y2="1">
+     <stop stop-color="#beffda"/><stop offset=".55" stop-color="#5df2cf"/><stop offset="1" stop-color="#1acce0"/>
+   </linearGradient>
+ </defs>
+ <g clip-path="url(#tile)">
+   <rect x="8" y="8" width="112" height="112" fill="url(#lagoon)"/>
+   <path fill="#008973" d="M6 74Q40 78 64 92Q90 73 124 65V124H6Z"/>
+   <path fill="#006b62" d="M4 96Q42 88 64 108Q85 86 124 82V124H4Z"/>
+ </g>
+ <path d="M54 89 C53 113 21 110 21 94 C21 82 34 82 34 91 Q34 96 30 96" fill="none" stroke="#ff9754" stroke-width="6.4" stroke-linecap="round"/>
+ <g transform="translate(64 67) rotate(-8) scale(30.4)"><g fill="#ff9754">
+      <g fill="none" stroke="#ff9754" stroke-width=".155">
+        <circle cx="-1.01" cy="-.27" r=".3425"/><circle cx="1.01" cy="-.27" r=".3425"/>
+      </g>
+      <ellipse rx=".98" ry="1.02"/>
+      <g fill="#000">
+        <rect class="mx-eye-left" x="-.415" y="-.46" width=".25" height=".60" rx=".125"/>
+        <rect class="mx-eye-right" x=".165" y="-.46" width=".25" height=".60" rx=".125"/>
+      </g>
+      <g class="mx-cap"><g transform="translate(-1.3 -1.99123) scale(.026)">
+      <path fill="#2754ca" d="M17 42Q16 11 47 11Q77 11 80 41L77 46H20Z"/>
+      <path fill="#428afa" d="M44 12Q70 4 80 40H34Q34 21 44 12Z"/>
+      <circle cx="49" cy="11" r="4" fill="#203eac"/>
+      <path fill="#172f88" d="M36 39Q95 34 99 44Q99 51 34 46Z"/>
+      <circle cx="60" cy="25" r="6.5" fill="#ffe265"/></g></g>
+    </g></g>
+ <g transform="translate(91 95) rotate(-23) scale(.83)"><g class="banana-body" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#ffb425" stroke="#e18a16" stroke-width="1.9" d="M-22 -4Q-21 -7 -17 -5C-12 -2 -6 0 0 0C7 0 12 -3 15 -8Q16 -10 18 -10L19 -13Q21 -15 23 -12L22 -7C24 5 12 16 0 16C-14 16 -24 5 -22 -4Z"/>
+      <path fill="#ffdf43" d="M-21 -3Q-21 -5 -18 -4C-12 0 -6 1 0 1C8 1 13 -3 16 -7Q20 -12 20 -6C19 4 9 10 -2 10Q-17 10 -21 -3Z"/>
+      <path stroke="#fff59b" stroke-width="3.2" fill="none" d="M-13 2Q-9 4.5 -4 4.5"/>
+      <path stroke="#935122" stroke-width="4.5" d="M-21 -3L-20.5 -1.5M19.5 -13.6L22.5 -12.4"/>
+    </g></g>
+ </svg>

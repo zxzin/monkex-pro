@@ -171,18 +171,20 @@ class WorkTwinShell:
             feed = deepcopy(self._feed_snapshot)
             feed_at = self._feed_at
         connected = bool(self.client.running and not feed.get("error") and not feed.get("loading"))
-        network = official = None
+        snapshot = None
         if self.connection_monitor:
-            if check:
-                self.connection_monitor.request_check(force=True, reset=reset)
-            network, official = self.connection_monitor.snapshot()
+            accepted = self.connection_monitor.request_check(force=True, reset=reset) if check else None
+            snapshot = self.connection_monitor.capture()
+            snapshot.network["check_accepted"] = accepted
         result = runtime_diagnostics(feed.get("threads", []), feed_at=feed_at,
                                      connected=connected, observer=self.runtime_observer,
-                                     network=network, official=official)
-        if self.connection_monitor:
-            result["score"] = self.connection_monitor.score({"current": result["data_state"] == "current",
-                                                             "active_tasks": sum(t["signal"] == "active" for t in result["tasks"]),
-                                                             "quiet_tasks": result["activity"]["quiet_tasks"]}, official)
+                                     now=snapshot.at if snapshot else None,
+                                     network=snapshot.network if snapshot else None,
+                                     official=snapshot.official if snapshot else None)
+        if snapshot:
+            result["score"] = snapshot.score({"current": result["data_state"] == "current",
+                                              "active_tasks": result["activity"]["active_tasks"],
+                                              "quiet_tasks": result["activity"]["quiet_tasks"]})
         return result
 
     def health(self) -> dict[str, Any]:
@@ -420,10 +422,12 @@ class WorkTwinShell:
                 with self._sync_lock:
                     result = self.feed.collect()
                 self._publish_feed(result)
-                if self.connection_monitor and any(card.get("status") == "running" for card in result.get("threads", [])):
-                    self.connection_monitor.request_check()
+                if self.connection_monitor:
+                    self.connection_monitor.update_tasks(result.get("threads", []))
                 self.events.publish({"type": "feed_updated", "at": _utc_now()})
             except Exception as error:
+                if self.connection_monitor:
+                    self.connection_monitor.update_tasks([])
                 with self._feed_lock:
                     if isinstance(error, CodexNotFoundError):
                         self._feed_snapshot["error"] = "请安装并登录 Codex；找不到程序时设置 MONKEX_CODEX_PATH 后重启 Monkex"

@@ -1,4 +1,11 @@
 {
+  "请切换到 Antigravity 主窗口。": "Switch to the main Antigravity window.",
+  "请关闭 Antigravity 设置页，回到对话窗口后重试。": "Close Antigravity settings, return to your conversations, then retry.",
+  "检测到多个反重力客户端来源，请只保留当前账号的窗口后重试。": "Multiple Antigravity clients are open. Keep only this account’s windows, then retry.",
+  "请将 Antigravity 对话窗口从最小化恢复到前台后重试。": "Restore the minimized Antigravity window and retry.",
+  "反重力窗口响应超时，请切回对话窗口后重试。": "Antigravity timed out. Return to the chat window and retry.",
+  "暂时无法识别 Antigravity 当前侧栏，请打开任务列表后重试。": "Show the current Antigravity task list, then try again.",
+  "未确认反重力窗口已到达该对话，请重试。本次不计入打开记录。": "The Antigravity conversation could not be verified. This open was not recorded. Retry.",
   "当前平台尚未接入 Antigravity 桌面对话。": "Antigravity desktop conversations are unavailable on this platform.",
   "请打开 Antigravity 桌面客户端。": "Open the Antigravity desktop app.",
   "此版本缺少 Antigravity 桌面读取组件，请更新 Monkex。": "This build is missing the Antigravity desktop reader. Update Monkex.",

@@ -1,25 +1,82 @@
-// One physical canopy and one cycle keep landings, branch load and fruit response in sync.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),css=read('shell/styles.css');
-assert.match(css,/--banana-tree-image:url\('[^']*banana-tree.png'\)/);
-assert.match(css,/@supports\(clip-path:polygon\(0 0,100% 0,100% 100%\)\)\{\s*\.banana-tree-art>img\{clip-path:/,'unsupported browsers keep the intact tree');
-assert.match(css,/\.tree-canopy\{[^}]*pointer-events:none;[^}]*transform-origin:52% 61%/);
-assert.match(css,/\.banana-tree-art\{[^}]*--tree-cycle:9s/);
-for(const animation of ['branch-load','branch-peek','branch-pose','harvest-settle'])assert.ok(css.includes('animation:'+animation+' var(--tree-cycle)'),animation+' shares the master cycle');
-for(const obsolete of ['tree-working','canopy-breeze','fruit-sway','--fruit-delay'])assert.ok(!css.includes(obsolete),'remove independent clock '+obsolete);
-function keyframes(name){const start=css.indexOf('@keyframes '+name+'{');assert.ok(start>=0);let depth=1,i=css.indexOf('{',start)+1,body='';for(;depth&&i<css.length;i++){const c=css[i];if(c==='{')depth++;if(c==='}')depth--;if(depth)body+=c;}return body;}
-const movement=keyframes('branch-peek'),load=keyframes('branch-load'),fruit=keyframes('harvest-settle'),pose=keyframes('branch-pose');
-assert.match(movement,/46%\{transform:translate\(38px,4px\)/);
-assert.match(load,/46%\{transform:rotate\(2.2deg\)/,'right landing loads the branch in the same frame');
-assert.match(fruit,/48%\{transform:rotate\(1.4deg\)/,'fruit follows right landing by 180ms');
-assert.match(movement,/88%\{transform:translate\(5px,4px\)/);
-assert.match(load,/88%\{transform:rotate\(-2.2deg\)/,'left landing loads the branch in the same frame');
-assert.match(fruit,/90%\{transform:rotate\(-1.4deg\)/,'fruit follows left landing by 180ms');
-assert.match(pose,/34%,46%,74%,88%\{background-position:-28px 0\}/,'crouch frame covers takeoff and impact');
-assert.match(css,/\.tree-fruit,\.tree-green-fruit\{[^}]*transform:rotate\(var\(--fruit-angle\)\)/,'newly visible fruit inherits the live group response without restarting it');
-for(const selector of ['html[data-page-hidden=true] :is(.tree-canopy,.tree-harvest,.tree-growth)','.pet-mode[data-mode=compact] :is(.tree-canopy,.tree-harvest,.tree-growth)'])assert.ok(css.includes(selector),'pause path: '+selector);
-assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important/);
-assert.match(css,/\.tree-harvest\[data-connected=true\] \.tree-fruit::before\{[^}]*animation:fruit-ready/,'the unread glow remains independent of runtime');
-assert.equal((css.match(/--fruit-angle:[^;}]*/g)||[]).length,8,'each bounded fruit has a static angle');
-assert.match(read('shell/index.html'),/class="tree-canopy">\s*<span class="tree-companion"/,'monkey is attached to the moving canopy');
-console.log('PASS: shared canopy/cycle, matched left/right landings, delayed fruit response, pauses and static fallbacks');
+// Exercise the production timeline with a manual animation clock and a hidden board.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const art=read('shell/orchard.js'),css=read('shell/styles.css');
+const shell={hidden:false},root={dataset:{}},launcher={dataset:{state:'running'},closest:()=>shell,querySelector:()=>tree};
+const part=name=>({style:{},getAttribute:()=>'mx-'+name,setAttribute(k,v){this[k]=v;}});
+const layers=Object.fromEntries(['head','tail','eye-left','eye-right','cap','upper','lower'].map(n=>[n,part(n)]));
+const element=()=>({style:{setProperty(k,v){this[k]=v;}}});
+const tip=element(),fruit=[element(),element()],leaves=part('leaves');
+const tree={dataset:{running:'true'},querySelectorAll:q=>q.includes('mx-')?Object.values(layers):q===".tree-fruit"?[tip]:q===".tree-green-fruit"?[]:fruit,querySelector:()=>leaves};
+let tick=null,sync,media,visibility;
+const watched=new Set();
+const reduce={matches:false,addEventListener(_,cb){media=cb;}};
+const document={documentElement:root,hidden:false,addEventListener(_,cb){visibility=cb;}};
+const context={document,window:{matchMedia:()=>reduce},launcher,
+  MutationObserver:class{constructor(fn){sync=fn}observe(target,options){if(target===tree)for(const attr of options.attributeFilter)watched.add(attr)}},
+  requestAnimationFrame(cb){assert.equal(tick,null,'single clock even after repeated snapshots');tick=cb;return 1;},
+  cancelAnimationFrame(){tick=null;}};
+vm.runInNewContext(art.slice(art.indexOf('const fanAngles='),art.indexOf('function illustration('))+'animateTree(launcher);',context);
+const {sample}=context;
+assert.deepEqual(sample(0).slice(1),sample(100).slice(1),'seamless cycle');
+assert.doesNotMatch(art,/mx-(smile|shades|arm|leg|frown|chain)/);
+assert.ok(css.includes('animation:fruit-set'),'new fruit sprouts on the tree');
+for(const [start,end,anchor] of [[10,30,73],[39,53,40],[66,76,40],[81,92,65]]){
+  for(let t=start;t<=end;t+=.25){
+    const [,x,y,,,grip,free]=sample(t);
+    assert.equal(grip,anchor,'tail tip stays anchored throughout a swing');
+    assert.equal(free,0);
+    assert.ok(x>=24&&x<=114&&y>=35&&y<=120);
+  }
+}
+const step=now=>{const cb=tick;tick=null;cb(now);};
+const height=()=>Number(layers.head.transform.split(' ')[1].split(')')[0]);
+const resting=height();
+for(let i=0;i<=100;i++){
+  step(68*i);
+  const [,x,y,,sy]=sample(i);
+  if(x===113||x===82-34*1.66){
+    const turn=Number((x===113?layers.lower:layers.upper).transform.slice(7,-1));
+    const seat=y-.6+34*Math.sin(turn*Math.PI/180);
+    assert.ok(Math.abs(height()+12.5*1.02*sy-seat)<.01,'contact follows the leaf on landing');
+  }
+  if(i===49||i===50){
+    const bend=Number(leaves.transform.split(' ')[1].slice(0,-1));
+    assert.ok(Math.abs(height()+12.5*1.02*sy-(48-.6+bend))<.01,'left leaf and rider share the load');
+    assert.ok(fruit.every(group=>group.style.transform.startsWith('translateY('+bend/2+'px)')));
+  }
+  if(i===13||i===27||i===94)assert.ok(sy<.9,'compress before launch and on impact');
+  if(i===16||i===46)assert.ok(sample(i)[i===16?7:8]<0,'unloaded leaf springs back');
+  if(i===56)assert.ok(resting-height()>=60,'climb from the roots to the crown');
+  if(i===55)assert.ok(parseFloat(fruit[0].style['--sway'])>4,'fruit settles after leaf contact');
+  assert.equal(fruit[0].style.transform,fruit[1].style.transform);
+  assert.ok(!JSON.stringify(layers).includes('NaN'));
+  sync();
+}
+assert.equal(height(),resting);
+assert.ok(watched.has('data-running'),'observe the live flag even when the unread state stays the same');
+launcher.dataset.state='completed';
+for(let i=1;i<=30;i++)step(6800+68*i);
+assert.notEqual(height(),resting,'active work and unread results can coexist');
+tree.dataset.running='false';sync();
+assert.equal(height(),resting,'park on the right leaf when the last job ends mid-climb');
+for(const state of ['completed','idle','offline']){
+  launcher.dataset.state=state;sync();visibility();
+  assert.equal(tick,null,'no animation clock while parked');
+  assert.equal(height(),resting);
+}
+launcher.dataset.state='completed';tree.dataset.running='true';sync();
+step(16000);assert.equal(height(),resting,'restart without a time jump');
+for(let i=1;i<=20;i++)step(16000+68*i);
+const mid=height();assert.notEqual(mid,resting);
+shell.hidden=true;sync();assert.equal(tick,null);
+shell.hidden=false;sync();step(25000);assert.equal(height(),mid,'restore the grip after expanding and collapsing');
+document.hidden=true;visibility();assert.equal(tick,null);
+document.hidden=false;visibility();assert.ok(tick);
+reduce.matches=true;media();assert.equal(tick,null);assert.equal(height(),resting);
+reduce.matches=false;media();assert.ok(tick);
+launcher.dataset.state='offline';sync();assert.equal(tick,null);
+assert.ok(css.includes('animation-play-state:paused!important'));
+assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));
+assert.doesNotMatch(css,/branch-peek|branch-stride|branch-pose/);
+console.log('PASS: tail swings, banana landings, foliage, stop and restart, pause and accessibility');

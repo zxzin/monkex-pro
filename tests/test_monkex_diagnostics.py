@@ -228,6 +228,21 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["assessment"]["code"], "service_notice")
         self.assertEqual(result["activity"]["state"], "active")
 
+    def test_api_and_auth_paths_flag_latest_round_without_changing_runtime(self):
+        for target in ("api", "auth"):
+            for signal, expected in (("timeout", "openai_path"), ("http_error", "endpoint_response"),
+                                     ("slow", "connection_slow")):
+                with self.subTest(target=target, signal=signal):
+                    current = network()
+                    current["checks"].append({"id": target, "state": signal})
+                    result = state(network=current)
+                    self.assertEqual(result["assessment"]["code"], expected)
+                    self.assertEqual(result["operational"]["state"], "active")
+                    self.assertEqual(state(network=dict(current, stale=True))["assessment"]["code"], "active")
+        partial = network("timeout", "timeout")
+        partial["checks"].append({"id": "api", "state": "reachable"})
+        self.assertEqual(state(network=partial)["assessment"]["code"], "openai_path")
+
     def test_http_restrictions_prove_connectivity_and_do_not_claim_network_failure(self):
         for general, openai in [("reachable", "http_error"), ("http_error", "http_error")]:
             result = state(network=network(general, openai))
@@ -307,6 +322,198 @@ class PublicTraceTests(unittest.TestCase):
 
 
 class MonitorTests(unittest.TestCase):
+    @staticmethod
+    def healthy_probe(url, **kwargs):
+        code = {PROBES["codex"]: 405, PROBES["api"]: 401}.get(url, 200)
+        return {"state": "http_error" if code >= 400 else "reachable", "http_status": code, "latency_ms": 250}
+
+    def test_idle_waiting_and_other_sources_do_not_trigger_codex_checks(self):
+        monitor = ConnectionMonitor(clock=lambda: NOW, request=self.healthy_probe)
+        waiting = dict(task(), input_request={"pending": True, "available": True, "count": 1,
+                                              "turn_id": "current-turn", "observed_at": NOW})
+        with patch.object(threading.Thread, "start") as start:
+            for cards in ([], [waiting], [dict(task(), sync_pending=True)], [dict(task(), provider="antigravity")]):
+                self.assertFalse(monitor.update_tasks(cards))
+            start.assert_not_called()
+            network = monitor.snapshot()[0]
+            self.assertEqual((network["schedule"], network["interval_seconds"]), ("idle", 0))
+            self.assertTrue(monitor.update_tasks([task()]))
+            self.assertEqual(monitor.snapshot()[0]["rounds_planned"], 6)
+            start.assert_called_once()
+
+    def test_going_idle_stops_the_remaining_automatic_rounds(self):
+        monitor = ConnectionMonitor(clock=lambda: NOW, request=self.healthy_probe)
+        with patch.object(threading.Thread, "start"):
+            self.assertTrue(monitor.update_tasks([task()]))
+        with patch.object(monitor._stop, "wait", side_effect=lambda _: monitor.update_tasks([])):
+            monitor._run(6, automatic=True)
+        self.assertEqual(monitor.snapshot()[0]["rounds_completed"], 1)
+        monitor._run()
+        self.assertEqual(len(monitor._history), 6)
+
+    def test_rate_limited_probes_keep_normal_cadence_even_if_another_probe_times_out(self):
+        now = [NOW]
+        def limited(url, **kwargs):
+            if url == PROBES["api"]:
+                return {"state": "http_error", "http_status": 429}
+            if url == PROBES["codex"]:
+                return {"state": "timeout"}
+            return self.healthy_probe(url)
+        monitor = ConnectionMonitor(clock=lambda: now[0], request=limited)
+        monitor._run()
+        now[0] += 20
+        with patch.object(threading.Thread, "start") as start:
+            self.assertFalse(monitor.update_tasks([task()]))
+            self.assertEqual(monitor.snapshot()[0]["schedule"], "active")
+            self.assertEqual(monitor.snapshot()[0]["interval_seconds"], 60)
+            start.assert_not_called()
+
+    def test_expired_history_restarts_short_check_and_partial_history_is_topped_up(self):
+        now = [NOW]
+        for age, planned in [(901, 6), (120, 2)]:
+            with self.subTest(age=age):
+                monitor = ConnectionMonitor(clock=lambda: now[0], request=self.healthy_probe)
+                monitor._run()
+                now[0] += age
+                with patch.object(threading.Thread, "start"):
+                    self.assertTrue(monitor.update_tasks([task()]))
+                self.assertEqual(monitor.snapshot()[0]["rounds_planned"], planned)
+                with patch.object(monitor._stop, "wait", return_value=False):
+                    monitor._run(planned)
+                self.assertIsNotNone(monitor.score({}, {})["value"])
+
+    def test_automatic_recovery_is_bounded_and_resets_on_success(self):
+        now = [NOW]
+        def slow(url, **kwargs):
+            return {**self.healthy_probe(url), "latency_ms": 3100}
+        monitor = ConnectionMonitor(clock=lambda: now[0], request=slow)
+        for _ in range(3):
+            monitor._run()
+        for interval in (10, 10, 10, 30):
+            now[0] += interval - 1
+            with patch.object(threading.Thread, "start"):
+                self.assertFalse(monitor.update_tasks([task()]))
+                self.assertEqual(monitor.snapshot()[0]["interval_seconds"], interval)
+                now[0] += 1
+                self.assertTrue(monitor.update_tasks([task()]))
+                self.assertEqual(monitor.snapshot()[0]["rounds_planned"], 1)
+            monitor._run()
+        monitor.request = self.healthy_probe
+        monitor._run()
+        self.assertEqual(monitor.snapshot()[0]["schedule"], "active")
+        monitor.request = slow
+        monitor._run()
+        self.assertEqual(monitor.snapshot()[0]["schedule"], "recovery")
+        monitor.update_tasks([])
+        self.assertEqual(monitor.snapshot()[0]["schedule"], "idle")
+
+    def test_only_new_verified_connection_errors_trigger_an_early_check(self):
+        now = [NOW]
+        monitor = ConnectionMonitor(clock=lambda: now[0], request=self.healthy_probe)
+        monitor._run()
+        now[0] += 20
+        issue = {"state": "error", "turn_id": "current-turn", "at": NOW+1, "code": "http_connection_failed"}
+        failed = dict(task(), status="failed", id="failed", runtime_issue=issue)
+        with patch.object(threading.Thread, "start"):
+            self.assertFalse(monitor.update_tasks([failed]))
+            for old in (dict(issue, turn_id="older"), dict(issue, code="task_error"), dict(issue, at=NOW-1)):
+                self.assertFalse(monitor.update_tasks([task(), dict(failed, runtime_issue=old)]))
+            self.assertTrue(monitor.update_tasks([task(), failed]))
+        monitor._run()
+        now[0] += 20
+        self.assertFalse(monitor.update_tasks([task(), failed]))
+        self.assertEqual(monitor.snapshot()[0]["interval_seconds"], 30)
+
+    def test_manual_cooldown_reports_rejection_and_preserves_sample(self):
+        now = [NOW]
+        monitor = ConnectionMonitor(clock=lambda: now[0], request=self.healthy_probe)
+        with tempfile.TemporaryDirectory() as directory:
+            shell = WorkTwinShell(state_path=Path(directory)/"state.json", client=Mock(running=True),
+                                  connection_monitor=monitor)
+            with patch.object(threading.Thread, "start"):
+                self.assertTrue(shell.diagnostics(check=True, reset=True)["network"]["check_accepted"])
+            monitor._run()
+            now[0] += 4.5
+            with patch.object(threading.Thread, "start") as start:
+                previous = shell.diagnostics()["network"]
+                self.assertIsNone(previous["check_accepted"])
+                refused = shell.diagnostics(check=True, reset=True)["network"]
+                self.assertFalse(refused["check_accepted"])
+                self.assertEqual(refused["retry_after_seconds"], 6)
+                self.assertEqual(refused["checked_at"], previous["checked_at"])
+                self.assertEqual(refused["route_generation"], previous["route_generation"])
+                start.assert_not_called()
+                now[0] += 5.5
+                self.assertEqual(shell.diagnostics()["network"]["retry_after_seconds"], 0)
+                self.assertTrue(shell.diagnostics(check=True, reset=True)["network"]["check_accepted"])
+
+    def test_manual_reset_during_task_read_keeps_score_and_check_time_on_same_round(self):
+        monitor = ConnectionMonitor(clock=lambda: NOW, request=self.healthy_probe)
+        for _ in range(3):
+            monitor._run()
+        card = task()
+        def reset_during_read(_thread_id):
+            with patch.object(threading.Thread, "start"):
+                self.assertTrue(monitor.request_check(force=True, reset=True))
+            return card["runtime"], card["tokens"]
+        with tempfile.TemporaryDirectory() as directory:
+            shell = WorkTwinShell(state_path=Path(directory)/"state.json", client=Mock(running=True),
+                                  connection_monitor=monitor)
+            shell._feed_snapshot = {"threads": [card]}
+            shell._feed_at = NOW
+            shell.runtime_observer = Mock(diagnostics_snapshot=reset_during_read)
+            with patch("twin_shell.diagnostics.time.time", return_value=NOW):
+                result = shell.diagnostics()
+            self.assertEqual(result["network"]["checked_at"], NOW)
+            self.assertEqual(result["score"]["last_sample_at"], NOW)
+            self.assertEqual(result["score"]["value"], 100)
+            self.assertIsNone(monitor.snapshot()[0]["checked_at"])
+
+    def test_sleep_clears_old_baseline_and_failure_streak(self):
+        now = [NOW]
+        monitor = ConnectionMonitor(clock=lambda: now[0], request=self.healthy_probe)
+        for _ in range(3):
+            monitor._run()
+        monitor.request = lambda url, **kw: {"state": "timeout"}
+        monitor._run()
+        now[0] += 901
+        monitor.request = lambda url, **kw: ({"state": "timeout"} if url == PROBES["auth"] else
+                                            {**self.healthy_probe(url), "latency_ms": 1500})
+        monitor._run()
+        checks = {item["id"]: item for item in monitor.snapshot()[0]["checks"]}
+        self.assertEqual(checks["auth"]["failure_streak"], 1)
+        self.assertIsNone(checks["codex"]["baseline_ms"])
+        self.assertEqual(checks["codex"]["state"], "reachable")
+        self.assertEqual(checks["codex"]["sample_count"], 1)
+
+    def test_clock_rollback_cannot_revive_future_samples(self):
+        now = [NOW]
+        monitor = ConnectionMonitor(clock=lambda: now[0], request=self.healthy_probe)
+        for _ in range(3):
+            monitor._run()
+        now[0] -= 60
+        monitor._run()
+        now[0] += 60
+        score = monitor.capture().score({})
+        self.assertEqual(score["round_count"], 1)
+        self.assertIsNone(score["value"])
+
+    def test_manual_reset_establishes_one_generation_when_exit_changes(self):
+        node = ["old"]
+        def request(url, **kwargs):
+            if kwargs.get("trace_body"):
+                return {"state": "reachable", "route_fingerprint": node[0]}
+            return self.healthy_probe(url)
+        monitor = ConnectionMonitor(clock=lambda: NOW, request=request)
+        monitor._run()
+        with patch.object(threading.Thread, "start"):
+            self.assertTrue(monitor.request_check(force=True, reset=True))
+        generation = monitor.snapshot()[0]["route_generation"]
+        node[0] = "new"
+        monitor._run()
+        self.assertEqual(monitor.snapshot()[0]["route_generation"], generation)
+        self.assertEqual(monitor.capture().score({})["round_count"], 1)
+
     def test_expected_auth_rejections_are_healthy_and_exit_change_clears_old_samples(self):
         node = ["exit-a"]
         def request(url, **kwargs):

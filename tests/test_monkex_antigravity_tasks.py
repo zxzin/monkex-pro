@@ -1,16 +1,34 @@
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from twin_shell.antigravity_tasks import open_task, read_task_feed
+from twin_shell.antigravity_tasks import native_request, open_task, read_task_feed
 
 
 A = "aaaaaaaa-0000-0000-0000-000000000001"
 B = "bbbbbbbb-0000-0000-0000-000000000002"
 C = "cccccccc-0000-0000-0000-000000000003"
+
+
+class AccessibilitySettings(unittest.TestCase):
+    def test_reveal_running_bundle_before_opening_settings(self):
+        from scripts.work_twin_shell import open_accessibility_settings
+        app = Path("/Users/test/Applications/Monkex.app")
+        with patch.object(sys, "platform", "darwin"), patch.object(sys, "frozen", True, create=True), \
+                patch.object(sys, "executable", str(app / "Contents/MacOS/monkex-backend")), \
+                patch("subprocess.run", return_value=Mock(returncode=0)) as run:
+            self.assertEqual(open_accessibility_settings(), {"ok": True, "revealed": True})
+            reveal, settings = run.call_args_list
+            self.assertEqual(reveal.args[0], ["/usr/bin/open", "-R", str(app)])
+            self.assertTrue(settings.args[0][-1].endswith("?Privacy_Accessibility"))
+            run.side_effect = [OSError(), Mock(returncode=0)]
+            self.assertEqual(open_accessibility_settings(), {"ok": True, "revealed": False})
 
 
 class DesktopConversations(unittest.TestCase):
@@ -75,6 +93,44 @@ class DesktopConversations(unittest.TestCase):
         req = Mock(return_value={"ok": True, "verified": True, "id": A})
         self.assertTrue(open_task(A, request=req)["ok"])
         req.assert_called_once_with("open", A)
+
+    def test_timeout_is_distinct_from_missing_authorization(self):
+        with patch("sys.platform", "darwin"), patch.object(Path, "is_file", return_value=True), \
+                patch("subprocess.run", side_effect=subprocess.TimeoutExpired("open", 8)):
+            self.assertEqual(native_request("open", A)["code"], "bridge_timeout")
+
+
+@unittest.skipUnless(sys.platform == "darwin", "macOS-only accessibility navigator")
+class NativeWindows(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        tests = Path(__file__).resolve().parent
+        cls.helper = Path(tmp.name) / "fake-access"
+        subprocess.run(["xcrun", "swiftc", "-D", "MONKEX_NAV_TEST",
+                        tests.parent / "twin_shell/antigravity_native/main.swift",
+                        tests / "fixtures/AntigravityWindows.swift", "-o", cls.helper], check=True)
+
+    def bridge(self, case, *args):
+        output = subprocess.check_output([self.helper, *args], env={**os.environ, "MONKEX_CASE": case}, timeout=8)
+        return json.loads(output)
+
+    def test_scopes_and_deduplicates_sidebar_rows(self):
+        self.assertEqual([x["id"] for x in self.bridge("normal", "list")["rows"]], [A, B])
+        self.assertEqual([x["id"] for x in self.bridge("selected", "list")["rows"]], [B])
+        self.assertEqual([x["id"] for x in self.bridge("settings", "list")["rows"]], [B])
+        self.assertEqual([x["id"] for x in self.bridge("landmark", "list")["rows"]], [A, B])
+        self.assertEqual([x["id"] for x in self.bridge("noHome", "list")["rows"]], [A])
+        self.assertEqual(self.bridge("settingsOnly", "list")["code"], "settings_open")
+        self.assertEqual(self.bridge("foreign", "list")["code"], "window_ambiguous")
+
+    def test_requires_precise_and_visible_destination(self):
+        for case in ("normal", "selected", "settings"):
+            self.assertEqual(self.bridge(case, "open", B), {"ok": True, "verified": True, "id": B})
+        for case, code in (("replaced", "target_unavailable"), ("minimized", "window_not_visible"),
+                           ("lostFocus", "target_unconfirmed")):
+            self.assertEqual(self.bridge(case, "open", B), {"ok": False, "code": code})
 
 
 if __name__ == "__main__":

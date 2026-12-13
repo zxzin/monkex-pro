@@ -7,7 +7,7 @@
     }
     navigate(id,{acknowledge=true}={}){
       if(this.pending?.id===id)return this.pending.promise;
-      if(!this.isConnected(id)){this.onError('Reconnect to open this task. Unread results are preserved.');return Promise.resolve(false);}
+      if(!this.isConnected(id)){this.onError('Reconnect to open this task. Unread results are preserved.',id);return Promise.resolve(false);}
       const revision=++this.revision;
       const clicked=this.getCard(id);
       const isAg=clicked?.provider==='antigravity'||id.startsWith('ag:');
@@ -41,7 +41,7 @@
         return true;
       }).catch(error=>{
         this.readPlay?.cancel(id);
-        if(revision===this.revision)this.onError('Could not open task: '+error.message);
+        if(revision===this.revision)this.onError('Could not open task: '+error.message,id);
         return false;
       }).finally(()=>{
         if(revision===this.revision){this.pending=null;this.onPending(null);}

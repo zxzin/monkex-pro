@@ -130,7 +130,8 @@ def score_runtime_health(history, *, now, runtime=None, official=None):
     by_target = {key: [row for row in rows if row["target"] == key] for key in TARGET_WEIGHTS}
     span = max(row["at"] for row in rows) - min(row["at"] for row in rows) if rows else 0
     last_at = max((row["at"] for row in rows), default=None)
-    stale = last_at is not None and now - last_at > FRESH_SECONDS
+    # A recent result for one endpoint cannot refresh a different service.
+    stale = any(now - samples[-1]["at"] > FRESH_SECONDS for samples in by_target.values() if samples)
     coverage = all(len(samples) >= 3 for samples in by_target.values())
     if not coverage:
         notes.append("partial_coverage")

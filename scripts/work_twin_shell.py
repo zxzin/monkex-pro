@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import queue
 import signal
+import subprocess
 import sys
 import threading
 from typing import Any
@@ -26,6 +27,26 @@ from twin_shell import AppServerError, WorkTwinShell, WorkTwinShellError  # noqa
 
 STATIC_ROOT = Path(os.environ.get("MONKEX_STATIC_ROOT", str(ROOT / "shell"))).resolve()
 MAX_BODY_BYTES = 2 * 1024 * 1024
+
+
+def open_accessibility_settings():
+    """Select the installed app and leave approval to the macOS user."""
+    def launch(*args):
+        try:
+            return subprocess.run(["/usr/bin/open", *args], timeout=4, capture_output=True,
+                                  check=False).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+
+    if sys.platform != "darwin":
+        return {"ok": False, "revealed": False}
+    executable = Path(sys.executable).resolve()
+    revealed = False
+    if (getattr(sys, "frozen", False) and executable.parent.parts[-3:] ==
+            ("Monkex.app", "Contents", "MacOS")):
+        revealed = launch("-R", str(executable.parents[2]))
+    opened = launch("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+    return {"ok": opened, "revealed": revealed}
 
 
 class ShellRequestHandler(BaseHTTPRequestHandler):
@@ -90,6 +111,8 @@ class ShellRequestHandler(BaseHTTPRequestHandler):
                 self._json(self.server.shell.refresh_dashboard())
             elif path == "/api/antigravity/refresh" and isinstance(self.server.shell, WorkTwinShell):
                 self._json(self.server.shell.refresh_antigravity())
+            elif path == "/api/antigravity/accessibility" and isinstance(self.server.shell, WorkTwinShell):
+                self._json(open_accessibility_settings())
             elif path == "/api/diagnostics/check":
                 self._json(self.server.shell.diagnostics(check=True, reset=payload.get("reset") is True))
             elif path.startswith("/api/threads/") and path.endswith("/ack"):

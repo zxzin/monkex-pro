@@ -27,13 +27,17 @@ ERRORS = {
     "permission_required": "请在 macOS「系统设置 → 隐私与安全性 → 辅助功能」中允许 Monkex 读取 Antigravity 侧栏。",
     "window_unavailable": "Antigravity 没有可读取的任务窗口。",
     "client_window_unavailable": "请切换到 Antigravity 主窗口。",
+    "settings_open": "请关闭 Antigravity 设置页，回到对话窗口后重试。",
+    "window_ambiguous": "检测到多个反重力客户端来源，请只保留当前账号的窗口后重试。",
+    "window_not_visible": "请将 Antigravity 对话窗口从最小化恢复到前台后重试。",
+    "bridge_timeout": "反重力窗口响应超时，请切回对话窗口后重试。",
     "sidebar_layout_changed": "暂时无法识别 Antigravity 当前侧栏，请打开任务列表后重试。",
     "sidebar_unavailable": "请在 Antigravity 打开项目侧栏，显示要查看的对话。",
     "invalid_target": "此对话标识无效。",
     "target_unavailable": "该对话已移出当前侧栏。请在 Antigravity 展开项目后刷新。",
     "activate_failed": "未能切换到 Antigravity 窗口，请重试。",
     "press_failed": "该对话入口已变化，请刷新后重试。",
-    "target_unconfirmed": "未确认窗口已到达该对话，本次不计入打开记录。",
+    "target_unconfirmed": "未确认反重力窗口已到达该对话，请重试。本次不计入打开记录。",
     "unavailable": "暂时无法读取 Antigravity 桌面窗口。",
 }
 
@@ -61,7 +65,8 @@ def native_request(command, raw_id=None):
     args = [str(helper), command] + ([raw_id] if command == "open" else [])
     try:
         result = subprocess.run(args, capture_output=True, timeout=8 if command == "open" else 5)
-        if result.returncode or len(result.stdout) > 256 * 1024:
+        # 512 visible titles of up to 190 characters may exceed 256 KiB in CJK.
+        if result.returncode or len(result.stdout) > 1024 * 1024:
             return _failure("unavailable")
         payload = json.loads(result.stdout)
         if not isinstance(payload, dict):
@@ -69,6 +74,8 @@ def native_request(command, raw_id=None):
         if payload.get("ok") is False:
             return _failure(payload.get("code") if isinstance(payload.get("code"), str) else "unavailable")
         return payload
+    except subprocess.TimeoutExpired:
+        return _failure("bridge_timeout")
     except (OSError, ValueError, subprocess.SubprocessError):
         return _failure("unavailable")
 

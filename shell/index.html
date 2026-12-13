@@ -11,7 +11,6 @@
     <button id="petLauncher" class="pet-launcher" type="button" aria-label="展开任务动态">
       <span class="pet-tree-stage" aria-hidden="true">
       <span id="petCharacter" class="pet-character banana-tree-art" data-frame="idle" aria-hidden="true">
-        <img src="/shell/assets/monkey-banana-2026-09-07/banana-tree.png" alt="">
         <span class="tree-canopy">
         <span class="tree-companion"><span class="tree-monkey-sprite"></span></span>
         <span id="petGrowth" class="tree-growth" aria-hidden="true"><i class="tree-green-fruit" hidden></i><i class="tree-green-fruit" hidden></i><i class="tree-green-fruit" hidden></i></span>
@@ -25,7 +24,17 @@
   </section>
   <main class="app-shell" id="appShell">
     <header class="topbar">
-      <div id="greetMonkey" class="brand-pet" title="本周收蕉"><span id="brandMonkey" class="monkey-art" data-frame="idle" aria-hidden="true"><img src="/shell/assets/monkey-banana-2026-09-07/gold-chain-monkey.png" alt=""></span></div>
+      <button id="greetMonkey" class="brand-pet" type="button" aria-expanded="false" aria-controls="monkeeWardrobe" aria-haspopup="dialog" title="Monkee 换装"><span id="brandMonkey" class="monkey-art" data-frame="idle" aria-hidden="true"></span></button>
+      <section id="monkeeWardrobe" class="wardrobe" role="dialog" aria-labelledby="wardrobeTitle" hidden>
+        <div class="wardrobe-heading">
+          <strong id="wardrobeTitle">Monkee 换装</strong>
+          <button type="button" id="outfitReset">恢复默认</button>
+          <button type="button" id="outfitDone">完成</button>
+        </div>
+        <div class="outfit-preview" aria-hidden="true"></div>
+        <div class="outfit-options" id="furOptions" role="group" aria-label="毛色"></div>
+        <div class="outfit-options" id="hatOptions" role="group" aria-label="帽子"></div>
+      </section>
       <div class="heading" id="dragArea">
         <h1><span id="viewHeading" title="Monkex · Codex 进度看板">Monkex</span><i id="connectionDot" class="connection-dot" title="正在连接" aria-label="正在连接"></i></h1><span id="connectionText" class="sr-only">正在连接 Codex</span>
         <div id="sourcePicker" class="source-picker" hidden>
@@ -39,11 +48,16 @@
         </div>
       </div>
       <button id="runtimeHealthToggle" class="health-badge" type="button" aria-expanded="false" aria-controls="runtimeHealth" aria-label="公共连接质量 · — · Codex 健康度 · 待确认" title="公共连接质量 · — · Codex 健康度 · 待确认" data-level="unknown" data-score-level="unknown"><span id="healthFace" class="health-face" data-expression="unknown" aria-hidden="true"></span><span class="health-reading"><strong id="healthBadgeValue">—</strong></span><span id="healthBadgeTier" class="health-caption">同步中</span><i id="healthRuntimeAlert" class="health-runtime-alert" data-level="unknown" aria-hidden="true"></i></button>
-      <span id="weeklyQuota" class="weekly-quota" title="周订阅额度待同步"><button id="quotaResetToggle" class="quota-reset-toggle" type="button" aria-expanded="false" aria-controls="quotaResetWindows" title="展开额度重置时间"><span>周剩余</span><strong id="weeklyRemaining">—</strong></button><button id="quotaCoinButton" class="quota-coin-button" type="button" aria-label="刷新任务与额度" title="点击刷新任务与额度"><img class="quota-coin" src="/shell/assets/monkex-coins-2026-09-07/banana-coin-v1.png" alt="" aria-hidden="true"></button></span>
+      <span id="weeklyQuota" class="weekly-quota" title="周订阅额度待同步"><button id="quotaResetToggle" class="quota-reset-toggle" type="button" aria-expanded="false" aria-controls="quotaResetWindows" title="展开额度重置时间"><span>周剩余</span><strong id="weeklyRemaining">—</strong></button><button id="quotaCoinButton" class="quota-coin-button" type="button" aria-label="刷新任务与额度" title="点击刷新任务与额度"><span class="quota-coin" aria-hidden="true"></span></button></span>
       <button id="pinButton" class="pin-button" type="button" aria-pressed="false" aria-label="钉住看板" title="钉住看板"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pin-shadow" d="M5 21h14" /><g class="pin-art"><path class="pin-needle" d="M12 14v7"/><path class="pin-head" d="M8 3h8v3l-1 1v4l3 3v2H6v-2l3-3V7L8 6z"/><path class="pin-glint" d="M10 5h3"/></g></svg></button>
       <button id="collapseButton" class="icon-button" type="button" aria-label="收成香蕉树" title="收成香蕉树"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg></button>
     </header>
     <div id="systemBanner" class="system-banner" role="status" hidden></div>
+    <div id="openNotice" class="open-notice" hidden>
+      <span role="status" id="openMessage"></span>
+      <button type="button" id="retryOpen">重试</button>
+      <button type="button" id="dismissNotice" aria-label="关闭提示">×</button>
+    </div>
     <section id="sourcePanel" class="source-panel" aria-label="任务来源与额度" hidden>
       <div class="source-quotas" role="group" aria-label="剩余额度">
         <div class="quota-period-guide dual-copy" aria-hidden="true"><span class="quota-grid-title">额度</span><span>本周</span><span>5 小时</span></div>
@@ -75,7 +89,14 @@
         </div>
         <p id="agObservation" class="ag-observation"></p>
         <p id="agQuotaStatus" class="ag-status" hidden></p>
+        <button class="ag-conversations" type="button" id="showAgTasks">查看反重力对话</button>
       </section>
+      <div id="agRecovery" class="ag-recovery" hidden>
+        <span role="status" id="agReason"></span>
+        <button type="button" id="agSettings" hidden>去设置</button>
+        <button type="button" id="agRetry">重新检测</button>
+        <span id="agGuide" hidden>「设备控制和数据访问」（部分系统叫「辅助功能」）里，若 Monkex 已开启仍无效，先选中它点「−」。把访达选中的 Monkex 拖进列表，开启后点「重新检测」。</span>
+      </div>
     </section>
     <section id="quotaDetails" class="quota-details" aria-label="额度详情" data-state="unknown">
       <div id="quotaResetWindows" class="quota-reset-windows" role="region" aria-label="额度重置时间" hidden><p><span>周额度重置</span><span>待同步</span></p></div>
@@ -96,34 +117,60 @@
       <span id="quotaDetailsStatus" class="quota-details-status" hidden></span>
     </section>
     <section id="runtimeHealth" class="runtime-health" data-level="unknown" aria-label="Codex 健康度" hidden>
-      <div class="health-detail-heading"><span class="health-label">Codex 健康度</span><span id="healthSummary" class="health-summary">采样中</span><button id="healthCloseButton" type="button" aria-label="关闭健康详情" title="关闭健康详情">×</button></div>
+      <div class="health-detail-heading"><span class="health-label">Codex 健康度</span><span class="health-task-label">任务状态</span><span id="healthSummary" class="health-summary">采样中</span><button id="healthCloseButton" type="button" aria-label="关闭健康详情" title="关闭健康详情">×</button></div>
       <div id="runtimeHealthBody" class="runtime-health-body">
         <p id="healthOperationalReason" class="health-assessment">运行状态待确认</p>
-        <div class="health-connection-score"><span>公共连接质量</span><strong id="healthScoreValue" class="health-score-value">—</strong><span id="healthConnectionConfidence">待同步</span></div>
-        <p id="healthExitInfo" class="health-exit"><span>实测出口</span><strong id="healthExitRegion">待检测</strong></p>
-        <div class="health-tier-heading"><strong id="healthTierName">等待评分</strong><span id="healthTierRange"></span></div>
-        <p id="healthScoreReason" class="health-assessment">正在采样当前链路…</p>
-        <ol id="healthTierScale" class="health-tier-scale" aria-label="连接分数档位"></ol>
-        <p id="healthScoreProgress" class="health-subline">准备检测</p>
-        <p id="healthRouteNote" class="health-subline" hidden></p>
-        <div class="health-score-metrics"><span>连接成功 <strong id="healthSuccessRate">—</strong></span><span>中位延迟 <strong id="healthP50">—</strong></span><span>慢请求 P95 <strong id="healthP95">—</strong></span><span>延迟波动 <strong id="healthJitter">—</strong></span></div>
-        <div class="health-network"><div><span>Codex 链路</span><strong id="healthCodexNetwork">未检测</strong></div><div><span>公共网络参照</span><strong id="healthGeneralNetwork">未检测</strong></div><div><span>API 链路</span><strong id="healthAPINetwork">未检测</strong></div><div><span>登录服务</span><strong id="healthAuthNetwork">未检测</strong></div></div>
-        <p id="healthOfficial" class="health-official">官方状态待检测</p>
-        <p id="healthOfficialComponents" class="health-subline" hidden></p>
-        <div class="health-checkbar"><span id="healthCheckTime">尚未检测连接</span><button id="healthCheckButton" type="button">重新测当前节点</button></div>
-        <p id="healthCheckError" class="health-error" role="status" hidden></p>
-        <p id="healthAssessment" class="health-activity-note">正在读取运行信号…</p>
-        <div class="health-token-context"><span>近60秒上报 <strong id="healthTotalRate">—</strong></span><span>其中输出 <strong id="healthOutputRate">—</strong></span></div>
-        <p id="healthLastActivity" class="health-subline">最近活动待同步</p>
-        <details id="healthTaskDetails" class="health-task-details"><summary id="healthTaskSummary">各任务运行信号</summary><ul id="healthTaskList"></ul></details>
-        <p class="health-method">运行状态来自当前任务活动与明确错误；长时间无记录表示待确认。公共连接质量为独立的 0–100 分参考，仅检测公开地址，不验证登录会话或模型生成。检测不调用模型、不消耗 Token。用量按报告更新，含输入与缓存；本地工具执行或等待响应时可能没有新增上报。</p>
+        <button type="button" id="healthIssue" class="health-issue" hidden></button>
+        <div class="health-reading-panel">
+          <div class="health-connection-score">
+            <div><span>公共连接质量</span><strong id="healthScoreValue" class="health-score-value">—</strong></div>
+            <div class="health-tier-heading"><strong id="healthTierName">等待评分</strong><span id="healthConnectionConfidence">待同步</span></div>
+          </div>
+          <p id="healthNetworkNotice" role="status" hidden></p>
+          <ol id="healthTierScale" class="health-tier-scale" aria-label="连接分数档位"></ol>
+          <div class="health-facts">
+            <p id="healthExitInfo" class="health-exit"><span>实测出口</span><strong id="healthExitRegion">待检测</strong></p>
+            <div><span>中位延迟</span><strong id="healthP50">—</strong></div>
+            <div><span>连接成功</span><strong id="healthSuccessRate">—</strong></div>
+          </div>
+        </div>
+        <details class="health-disclosure" id="healthNetworkDetails">
+          <summary>连接详情与评分<span id="healthTierRange"></span></summary>
+          <p id="healthScoreReason" class="health-assessment">正在采样当前链路…</p>
+          <p id="healthScoreProgress" class="health-subline">准备检测</p>
+          <p id="healthRouteNote" class="health-subline" hidden></p>
+          <div class="health-score-metrics"><span>慢请求 P95 <strong id="healthP95">—</strong></span><span>延迟波动 <strong id="healthJitter">—</strong></span></div>
+          <div class="health-network"><div><span>Codex 链路</span><strong id="healthCodexNetwork">未检测</strong></div><div><span>公共网络参照</span><strong id="healthGeneralNetwork">未检测</strong></div><div><span>API 链路</span><strong id="healthAPINetwork">未检测</strong></div><div><span>登录服务</span><strong id="healthAuthNetwork">未检测</strong></div></div>
+          <p id="healthOfficial" class="health-official">官方状态待检测</p>
+          <p id="healthOfficialComponents" class="health-subline" hidden></p>
+          <p class="health-method">运行状态来自当前任务活动与明确错误；长时间无记录表示待确认。公共连接质量为独立的 0–100 分参考，仅检测公开地址，不验证登录会话或模型生成。检测不调用模型、不消耗 Token。用量按报告更新，含输入与缓存；本地工具执行或等待响应时可能没有新增上报。</p>
+        </details>
+        <details id="healthTaskDetails" class="health-disclosure">
+          <summary id="healthTaskSummary">各任务运行信号</summary>
+          <p id="healthAssessment" class="health-activity-note">正在读取运行信号…</p>
+          <div class="health-token-context"><span>近60秒上报 <strong id="healthTotalRate">—</strong></span><span>其中输出 <strong id="healthOutputRate">—</strong></span></div>
+          <p id="healthLastActivity" class="health-subline">最近活动待同步</p>
+          <ul id="healthTaskList"></ul>
+        </details>
       </div>
+      <div class="health-checkbar"><div><p id="healthSchedule" class="health-subline" hidden></p><span id="healthCheckTime">尚未检测连接</span><p id="healthCheckError" class="health-error" role="status" hidden></p></div><button id="healthCheckButton" type="button">重测连接</button></div>
     </section>
     <section id="feedView" class="feed-view" aria-label="跨项目任务动态">
       <nav class="filters" aria-label="任务筛选">
         <button data-filter="board" class="filter active" aria-pressed="true" title="近24小时未查看结果，以及进行中和待回复任务；项目内优先展示未查看结果">未查看 <span id="boardCount">0</span></button>
         <button data-filter="frequent" class="filter" aria-pressed="false" title="按近7天从 Monkex 有效打开次数加权排序；已读与运行状态保持排序；近72小时打开或运行过即收录，未查看、待回复、运行中保留">常用对话 <span id="frequentCount">0</span></button>
         <button data-filter="recent" class="filter" aria-pressed="false" title="从 Monkex 成功打开过的对话，按最近打开顺序排列；每个对话保留一行，不设4条上限">最近打开 <span id="recentCount">0</span></button>
+        <div id="searchBar" class="search-bar" role="search" hidden>
+          <input id="taskSearch" type="search" aria-label="搜索对话或项目" placeholder="搜索当前来源的对话或项目" autocomplete="off" spellcheck="false">
+          <span id="matchCount" role="status"></span>
+          <button type="button" id="closeSearch" aria-label="退出搜索">×</button>
+        </div>
+        <button type="button" id="startSearch" class="quick-action" title="搜索对话或项目 (⌘K)" aria-label="搜索对话或项目" aria-keyshortcuts="Meta+k Control+k" aria-controls="searchBar" aria-expanded="false">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.4" cy="8.4" r="5.7"/><path d="M12.8 12.8 17 17"/></svg>
+        </button>
+        <button type="button" id="previousTask" class="quick-action" title="返回上一个对话" aria-label="返回上一个对话" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m7 4-4.5 4.5L7 13M3 8.5h9a5 5 0 0 1 5 5v2.5"/></svg>
+        </button>
       </nav>
       <div id="taskList" class="task-list" aria-label="任务列表"><p class="empty-note">正在读取最近任务…</p></div>
       <span id="syncLabel" class="sr-only" aria-live="off"></span>
@@ -155,6 +202,7 @@
       }, 6000);
     })();
   </script>
+  <script src="/shell/orchard.js" defer></script>
   <script src="/shell/banana-tree.js" defer></script>
   <script src="/shell/read-play.js" defer></script>
   <script src="/shell/task-navigation.js" defer></script>

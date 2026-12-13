@@ -9,6 +9,7 @@ const state={threads:[],connected:true,weeklyUsage:{available:true,remaining_per
 let unread=2,running=1;
 const ctx={state,$,Date,document:{hidden:false},window:{matchMedia:()=>({matches:false}),WorkTwinBananaTree:require('../shell/banana-tree.js')},
   displayStatus:t=>t.unread?'unread':'running',frequencyReady:()=>true,boardSets:()=>({board:[...Array.from({length:unread},()=>({unread:true})),...Array.from({length:running},()=>({status:'running'}))],recent:Array.from({length:unread},()=>({unread:true})),frequent:[]})};
+ctx.renderShortcuts=()=>{};
 vm.createContext(ctx);
 vm.runInContext(source.slice(source.indexOf('function inputRequestState('),source.indexOf('function displayStatus(')),ctx);
 vm.runInContext(source.slice(source.indexOf('function updateCounts('),source.indexOf('function activityTime(')),ctx);
@@ -55,15 +56,19 @@ for(const cards of [[],[card(0)],[card(NaN)],[{...card(1),status:'read'}],[{stat
 }
 state.connected=false;ctx.renderQuotaFlow(flow,[card(10)],normal);assert.equal(flow.dataset.flowing,'false');state.connected=true;
 ctx.renderQuotaFlow(flow,[card(10)],{state:'unknown'});assert.equal(flow.dataset.flowing,'false');
-assert.equal((html.match(/class="quota-coin"/g)||[]).length,1,'one coin belongs only to expanded board');
+for(const entry of [html,read('shell/en/index.html')]){
+  assert.equal((entry.match(/class="quota-coin"/g)||[]).length,1,'one coin belongs only to expanded board');
+  assert.match(entry,/<strong id="weeklyRemaining">—<\/strong><\/button><button id="quotaCoinButton"[^>]*aria-label="[^"]+"[^>]*>\s*<span class="quota-coin" aria-hidden="true"><\/span>\s*<\/button>/,'keyboard-accessible refresh stays beside the independent weekly reset disclosure');
+}
 assert.match(css,/@keyframes quota-coin-turn\{from\{transform:rotate\(0deg\)\}to\{transform:rotate\(360deg\)\}\}/,'face remains square and visible throughout its in-plane turn');
 assert.match(css,/animation:quota-coin-turn 12s linear infinite;animation-play-state:paused/);
 assert.ok(css.includes('html[data-page-hidden=true] .quota-coin,.pet-mode[data-mode=collapsed] .quota-coin{animation-play-state:paused}'));
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\.quota-coin\{animation:none;transform:none/);
 assert.match(html,/id="petQuota"[^>]*><span>周余<\/span><strong id="petQuotaRemaining">—<\/strong><\/span>/);
 for(const removed of ['quota-meter','quota-fill','quota-spent','quota-delta','renderQuotaMeter'])assert.ok(!(html+css+source).includes(removed),'remove obsolete progress bar '+removed);
-assert.match(html,/<strong id="weeklyRemaining">—<\/strong><\/button><button id="quotaCoinButton"[^>]*aria-label="刷新任务与额度"[^>]*><img class="quota-coin" src="\/shell\/assets\/monkex-coins-2026-09-07\/banana-coin-v1.png"/,'native keyboard-accessible coin refresh stays beside the independent weekly reset disclosure');
-assert.match(css,/width:18px;height:18px;object-fit:contain;image-rendering:pixelated;pointer-events:none/,'compact original image keeps square aspect inside button');
+assert.match(html,/<button id="quotaCoinButton"[^>]*aria-label="刷新任务与额度"/);
+assert.match(css,/\.quota-coin\{[^}]*width:18px;height:18px;[^}]*pointer-events:none/,'compact coin keeps its square slot and passes clicks to the button');
+assert.match(css,/\.quota-coin\{[^}]*background:var\(--banana-coin-image\) center\/contain no-repeat/);
 assert.match(css,/\.weekly-quota\{[^}]*margin-right:3px/,'weekly controls retain separation from the pin');
 let reduced=false,canceled=0,stopped=0;
 const coinAnimations=[];
@@ -87,12 +92,11 @@ const native=read('desktop_shell/src-tauri/src/lib.rs');
 assert.match(native,/const COMPACT_WIDTH: f64 = 344\.0/,'board hit width unchanged');
 for(const obsolete of ['quota-fx','set_quota_effect','syncNativeQuotaEffect','quota-coin-spend','quota-coin-overflow','quota-coins'])assert.ok(!(native+source+css+html).includes(obsolete),'remove retired flyaway implementation '+obsolete);
 assert.ok(!fs.existsSync(path.join(root,'shell/coin-overlay.html')),'retired auxiliary window page removed');
-assert.ok(fs.existsSync(path.join(root,'shell/assets/monkex-coins-2026-09-07/banana-coin-v1.png')));
-assert.match(read('scripts/build_monkex_release.py'),/monkex-coins-2026-09-07\/banana-coin-v1.png/,'packaged resource allowlist includes coin');
+assert.doesNotMatch(css,/--banana-coin-image\s*:/,'the renderer supplies the coin image');
 assert.match(css,/\.pet-quota\s*\{[^}]*height: 14px;/,'lower planter rim two pixels while keeping its base inside the launcher');
 assert.match(css,/\.pet-quota\s*\{[^}]*width: 58px;[^}]*background: transparent;/,'quota text belongs to the planter, with no floating label background');
-assert.match(css,/\.pet-quota::before\{[^}]*clip-path:polygon/,'pixel-step planter body');
-assert.match(css,/\.pet-quota::after\{[^}]*height:1px;[^}]*background:#675432/,'soil line receives the trunk');
+assert.match(css,/\.pet-quota::before\{[^}]*border-radius:3px 3px 8px 8px/,'rounded planter body');
+assert.match(css,/\.pet-quota::after\{[^}]*height:2.5px;[^}]*background:#268553/,'soil line receives the trunk');
 assert.match(css,/\.pet-tree-stage\s*\{[^}]*transform: scale\(\.8\);/);
 assert.match(css,/\.pet-tree-stage\s*\{[^}]*top: 2px;/,'tree settles into soil rim');
 assert.ok(Math.abs(2+(1+72)*.8-(74-14))<1,'planter rim meets root bottom within one pixel');
@@ -101,7 +105,7 @@ assert.match(html,/id="petQuota" class="pet-quota"/);
 assert.match(css,/\.pet-quota\s*\{[^}]*left: 50%;[^}]*bottom: 0;/);
 assert.match(css,/\.pet-shell\{[^}]*width:76px;height:76px/);
 assert.match(css,/\.tree-harvest\[data-connected=true\] \.tree-fruit::before\{[^}]*animation:fruit-ready 2.8s/);
-assert.match(css,/@keyframes fruit-ready\{0%,100%\{opacity:\.35\}50%\{opacity:1\}/);
+assert.match(css,/@keyframes fruit-ready\{0%,100%\{opacity:\.2\}50%\{opacity:\.7\}/);
 assert.ok(css.includes('html[data-page-hidden=true] .tree-fruit::before'));
 assert.ok(css.includes('.pet-mode[data-mode=compact] .tree-fruit::before'));
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important/);

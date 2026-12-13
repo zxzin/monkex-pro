@@ -1,5 +1,19 @@
 # Changelog
 
+## Monkex Pro · 2026-12-13
+
+**双端源码版** · macOS 支持 Codex 与 Antigravity，Windows x64 支持 Codex。保留 Monkex 的应用名称和本地数据路径。
+
+- 桌面小猴仅在当前视图有运行任务时攀爬，空闲时停下。可自选配色和帽子；香蕉分布在树冠两侧，任务卡和小树共用香蕉造型。更新蓝帽卷尾图标。
+- 看板支持搜索对话、返回上一个任务，改进反重力多窗口定位与辅助功能授权指引。
+- 网络评分与任务告警分开显示。Codex 运行时约每 30 秒检测一次，连接异常时可短时缩至 10 秒。
+
+**Source snapshot** · Dual-client support on macOS; Codex on Windows x64. The app name and data paths stay the same.
+
+- The customizable monkey climbs only during active tasks in the selected view. The tree and task cards share banana artwork. New blue-cap icon with a curled tail.
+- Search conversations, return to the previous task and locate Antigravity conversations across windows. Clearer macOS Accessibility guidance.
+- Connection quality and task alerts are independent. Active Codex checks run roughly every 30 seconds, briefly accelerating to 10 seconds on connection issues.
+
 ## Source update · 2026-12-09
 
 **Codex × Antigravity 双端版（macOS）** · 适合同时使用两款客户端的用户。用同一看板查看任务和额度，也可以切换至任一单端视图。Antigravity 任务接入需要 macOS 辅助功能权限，额度自动同步使用已登录的官方 CLI。

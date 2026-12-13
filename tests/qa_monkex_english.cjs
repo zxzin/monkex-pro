@@ -15,6 +15,10 @@ fs.mkdirSync(out,{recursive:true});
  {id:'demo-four',name:'API regression tests',summary:'Success and invalid inputs covered',status:'idle',unread:false,updated_at:now-8000}
  ]};
  snapshot.weekly_harvest.week_start=week;
+ snapshot.threads.forEach((card,index)=>{
+   card.navigation={source:'monkex_open',window_days:7,available:true,complete:true,
+     open_count:1,weighted_score:3,last_opened_at:now-index,order:4-index,observed_at:now};
+ });
  let refreshes=0;
  await page.route('http://monkex.test/**',async route=>{
   const pathname=new URL(route.request().url()).pathname;

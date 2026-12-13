@@ -27,5 +27,5 @@ for(const id of config.app.security.capabilities){
   const capability=JSON.parse(fs.readFileSync(path.join(root,'desktop_shell/src-tauri/capabilities',id+'.json')));
   assert.deepEqual(capability.remote.urls,['http://127.0.0.1:8767/*']);
 }
-assert.match(source,/if\(state\.provider\?\.id==="workbuddy"\)return;\n  if\(state\.diagnosticsBusy/,'WorkBuddy skips Codex probes');
+assert.match(source,/async function refreshDiagnostics\(check=false\) \{\s*if\(state\.provider\?\.id==="workbuddy"\)return;/,'WorkBuddy skips Codex probes');
 console.log('PASS: WorkBuddy list/state/frequency scope, failure and unknown labels, unchanged Codex date contract, isolated bundle and ACL origins.');

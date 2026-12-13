@@ -45,7 +45,8 @@ const feed=()=>({observed_at:now(),health:{app_server:'online',usage:{weekly:{av
     assert.equal(await page.locator('#petInputBubble').innerText(),'2');
     await page.screenshot({path:path.join(out,`${lang}-${width}-tree.png`),clip:{x:0,y:0,width:76,height:76}});
     await page.locator('#petInputBubble').click();
-    await page.waitForFunction(()=>state.mode==='compact');
+    await page.waitForFunction(()=>state.mode==='compact'&&!state.openingId&&state.selectedThreadId==='input-a');
+    assert.equal(server.writes.at(-1),'/api/threads/input-a/open');
     await page.evaluate(()=>cancelAutoCollapse());
     assert.ok(server.writes.every(p=>p.endsWith('/open')),'tree reminders never acknowledge, answer, or approve');
     server.feed.threads.forEach(card=>{if(card.input_request)card.input_request={pending:false,available:true,observed_at:now()}});

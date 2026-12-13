@@ -4,8 +4,8 @@ const source=read('shell/app.js'),html=read('shell/index.html'),native=read('des
 for(const obsolete of ['newTaskButton','newTaskDialog','startTask','openNew','workspaceType','categoryFilter','/api/tasks','/api/route','work-twin-new-task']){
   assert.ok(!(html+source).includes(obsolete),'remove obsolete entry '+obsolete);
 }
-assert.ok(!(html+source).includes('searchInput'),'task search is removed from markup and runtime');
-assert.ok(!html.includes('搜索'),'settings and tooltips only describe the remaining animation preference');
+assert.match(html,/id="taskSearch" type="search"/);
+assert.match(html,/id="searchBar"[^>]*hidden/,'search reuses filter space on demand');
 assert.ok(!native.includes('pet-new-task'));assert.ok(!native.includes('set_pet_expanded'));
 const config=JSON.parse(read('desktop_shell/src-tauri/tauri.conf.json'));
 assert.equal(config.productName,'Monkex');
@@ -24,11 +24,13 @@ assert.match(html,/id="petShell"[^>]*aria-label="Monkex"/);
 assert.ok(native.includes('"退出 Monkex"'));
 const brandSurfaces=[html,native,JSON.stringify(config)];
 for(const surface of brandSurfaces) assert.ok(!surface.includes('猴克斯'),'product surfaces use the single Monkex name');
-assert.ok(config.bundle.icon.includes('icons/monkex-giant-banana-v2/icon.icns'),'desktop launcher uses the leafy monkey hugging one giant banana');
-const iconData=fs.readFileSync(require('node:path').join(root,'desktop_shell/src-tauri/icons/monkex-giant-banana-v2/128x128.png'));
+assert.ok(config.bundle.icon.includes('icons/monkex-blue-cap/icon.icns'),'desktop launcher uses the blue cap, curled tail and banana');
+const iconData=fs.readFileSync(require('node:path').join(root,'desktop_shell/src-tauri/icons/monkex-blue-cap/128x128.png'));
 assert.equal(iconData.readUInt32BE(16),128);assert.equal(iconData.readUInt32BE(20),128);
-assert.ok(html.includes('/gold-chain-monkey.png'),'dashboard portrait keeps its existing artwork');
-assert.ok(html.includes('/banana-tree.png'),'live tree keeps its existing artwork');
+for(const entry of [html,read('shell/en/index.html')]){
+  assert.match(entry,/id="greetMonkey"[^>]*>\s*<span id="brandMonkey" class="monkey-art"/,'dashboard harvest keeps its portrait mount');
+  assert.match(entry,/id="petCharacter" class="pet-character banana-tree-art"[^>]*>\s*<span class="tree-canopy"/,'desktop tree keeps its canopy mount');
+}
 for(const icon of config.bundle.icon) assert.ok(fs.existsSync(require('node:path').join(root,'desktop_shell/src-tauri',icon)));
 const reopen=native.slice(native.indexOf('if matches!(event, tauri::RunEvent::Reopen'));
 assert.match(reopen,/set_window_mode\(&window, true\)/,'reopening the app expands the existing board');
@@ -41,7 +43,7 @@ assert.match(source,/addEventListener\("work-twin-window-focus",onWindowFocus\)/
 assert.ok(!html.includes('feed-footer'),'footer controls are removed');
 assert.match(html,/id="pinButton"[^>]*aria-pressed="false"[^>]*><svg/);
 for(const removed of ['boardSettings','playFeedbackToggle','setSettings'])assert.ok(!(html+source).includes(removed),'remove obsolete settings '+removed);
-assert.match(html,/<div id="greetMonkey"/,'avatar is a display and weekly counter without an empty menu');
+assert.match(html,/<button id="greetMonkey"[^>]*aria-controls="monkeeWardrobe"/,'avatar opens the wardrobe and keeps the counter');
 const elements=new Map(),styles={},timers=new Map(),modes=[],writes=[],calls=[];let timerId=0;
 const $=id=>{if(!elements.has(id))elements.set(id,{hidden:true,value:'',offsetHeight:id==='systemBanner'?112:id==='quotaDetails'?80:0,focus(){this.focused=true;},setAttribute(k,v){this[k]=v;}});return elements.get(id);};
 const state={threads:[],mode:'compact',petMode:true,pinned:false,boardSize:0,selectionRevision:0,autoCollapseTimer:null,hoverCollapseTimer:null,pointerInside:false,navigation:{pending:null,navigate:async()=>true}};
@@ -72,7 +74,7 @@ vm.runInContext(source.slice(source.indexOf('function boardHeight('),source.inde
   taskContent=142;
   $('systemBanner').hidden=true;$('quotaDetails').hidden=true;list.scrollTop=0;ctx.syncBoardSize();assert.equal(styles['--board-height'],'231px','closing details restores the original compact size');
   taskContent=0;ctx.syncBoardSize();assert.equal(styles['--board-height'],'180px','an empty list keeps the minimum frame');
-  $('runtimeHealth').hidden=false;ctx.syncBoardSize();assert.equal(styles['--board-height'],'300px','health details get an independent minimum with an empty feed');
+  $('runtimeHealth').hidden=false;ctx.syncBoardSize();assert.equal(styles['--board-height'],'346px','health details get an independent minimum with an empty feed');
   $('runtimeHealth').hidden=true;taskContent=142;
   state.mode='collapsed';ctx.expandFromHover();assert.equal(state.mode,'compact','hover opens the collapsed tree');assert.equal(state.pointerInside,true);
   ctx.scheduleHoverCollapse();assert.equal(timers.size,1);let hover=[...timers][0];assert.equal(hover[1].ms,300);timers.delete(hover[0]);hover[1].fn();assert.equal(state.mode,'collapsed','leaving the surface collapses after a short grace period');
