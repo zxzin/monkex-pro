@@ -133,7 +133,8 @@ function displayStatus(card) {
   if(card.provider==="antigravity"){
     if(state.transportLost)return "pending";
     if(card.sync_pending)return "unknown";
-    return {running:"running",idle:"idle",waiting_user:"waiting",failed:"failed",completed:"finished",result_ready:"finished"}[card.status]||"unknown";
+    if(["completed","result_ready","idle"].includes(card.status)&&typeof card.unread==="boolean")return card.unread?"unread":"read";
+    return {running:"running",idle:"idle",waiting_user:"waiting",failed:"failed",interrupted:"interrupted",completed:"finished",result_ready:"finished"}[card.status]||"unknown";
   }
   const input=inputRequestState(card);
   if(input!=="none")return input;
@@ -632,8 +633,8 @@ function renderSourcePanel(now=Date.now()/1000){
     if(selected)$("currentTaskSource").textContent=option.querySelector(".source-option-label").textContent;
   }
   const boardTab=document.querySelector('[data-filter="board"]');
-  boardTab.firstChild.textContent=(scope==="antigravity"?"All chats":scope==="all"?"Activity":"Unread")+" ";
-  boardTab.title=scope==="antigravity"?"Locally discovered Antigravity conversations, with status when available":scope==="all"?"Unread and active Codex tasks, plus recently active Antigravity conversations":"Unread results from the last 24 hours, plus running and pending-reply tasks; unread results first within each project";
+  boardTab.firstChild.textContent=(scope==="all"?"Activity":"Unread")+" ";
+  boardTab.title="Unread results from the last 24 hours, plus running and pending-reply tasks; unread results first within each project";
   const ag=agQuotaModel(state.antigravity.quota,now),cx=weeklyQuotaState(state.weeklyUsage,now);
   const windows=codexQuotaResets(state.weeklyUsage,state.usageDetails,state.connected,now);
   const statusLabel=scope==="all"?"Codex / Antigravity":scope==="codex"?"Codex":"Antigravity";
@@ -1104,6 +1105,7 @@ function frequentEligible(card,now=Date.now()/1000) {
   // Preserve the independent WorkBuddy preview's existing admission contract.
   if(state.provider?.id==="workbuddy")return (frequency?.count||0)>=2;
   if(frequencyPriority(card)<3)return true;
+  if(card.provider==="antigravity"&&activityTime(card)>now-72*3600)return true;
   return (navigationUsage(card,now)?.last||0)>now-72*3600||!!frequency&&frequency.count>=1&&frequency.last>now-72*3600;
 }
 function scopedThreads(){
@@ -1111,14 +1113,13 @@ function scopedThreads(){
   return state.threads.filter(t=>scope==="all"||scope===(t.provider==="antigravity"?"antigravity":"codex"));
 }
 function boardSets(now=Date.now()/1000) {
-  const scope=state.antigravity?state.sourceScope||"all":"all",threads=scopedThreads();
+  const threads=scopedThreads();
   const active=t=>t.input_request?.pending===true||t.status==="running"||(t.provider==="antigravity"&&t.status==="waiting_user")||(t.provider==="workbuddy"&&["waiting_user","unknown"].includes(t.status))||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true);
   const age=t=>activityTime(t)?Math.max(0,now-activityTime(t)):Infinity;
-  const recentActivity=threads.filter(t=>scope==="antigravity"||state.provider?.id==="workbuddy"||active(t)||age(t)<=86400||
-    (t.provider==="antigravity"&&t.can_open===true&&!activityTime(t)));
+  const recentActivity=threads.filter(t=>state.provider?.id==="workbuddy"||active(t)||age(t)<=86400);
   return {
     recent:state.provider?.id==="workbuddy"?recentActivity:threads.filter(t=>(navigationUsage(t,now)?.last||0)>0),
-    board:recentActivity.filter(t=>t.provider==="antigravity"||active(t)||t.unread||
+    board:recentActivity.filter(t=>active(t)||t.unread||
       (t.status==="failed"&&state.provider?.id!=="workbuddy"&&age(t)<=300)),
     frequent:threads.filter(t=>frequentEligible(t,now)),
   };
@@ -1149,7 +1150,7 @@ function searchResults(query,now){
 function filtered() {
   const now=Date.now()/1000;
   if(state.searching)return searchResults(state.query,now);
-  const rank=t=>t.input_request?.pending===true?(t.unread?0:1):t.provider==="antigravity"?(t.status==="waiting_user"?1:t.status==="running"?3:4):t.status==="running"||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true)?3:state.filter==="recent"&&!t.unread?2:0;
+  const rank=t=>t.input_request?.pending===true?(t.unread?0:1):t.provider==="antigravity"&&t.status==="waiting_user"?1:t.status==="running"||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true)?3:state.filter==="recent"&&!t.unread?2:0;
   const sorted=(boardSets(now)[state.filter]||[]).sort(state.filter==="frequent"?(a,b)=>{
     if(state.provider?.id!=="workbuddy"){
       const left=navigationUsage(a,now),right=navigationUsage(b,now);
@@ -1229,8 +1230,9 @@ function renderList(force=false) {
     const empty=state.filter==="board"?(state.connected?(workbuddy?"No unread results or active tasks\nFind recent results under Recent":"No unread results or running tasks\nViewed conversations remain in Frequent"):"Waiting for running status"):state.filter==="frequent"?
       (workbuddy?(frequencyReady()?"Conversations with at least 2 distinct runs in 7 days appear here":"Run frequency pending sync"):"Conversations opened or run in the past 72 hours appear here"):workbuddy?"No records from the last 24 hours":"Conversations opened from Monkex appear here";
     const agEmpty=state.antigravity&&state.sourceScope==="antigravity"&&state.filter==="board";
+    const agReady=agEmpty&&["available","partial"].includes(state.antigravity.state);
     const agEmptyText=({permission_required:"Allow Accessibility access in System Settings to read Antigravity conversations.",unsupported:"Antigravity desktop reading is unavailable on this platform.",app_unavailable:"Open the Antigravity desktop app first.",sidebar_unavailable:"Return to the Antigravity chat window and expand the project in its sidebar.",helper_unavailable:"This build is missing the Antigravity desktop reader.",loading:"Reading Antigravity conversations…"})[state.antigravity?.code||state.antigravity?.state]||"No Antigravity conversations available yet.";
-    rows.push(node("p","empty-note",state.searching?"No matching conversations":agEmpty?($("agRecovery").hidden?agEmptyText:"Chats will appear when connected"):workbuddy?empty.replace("Recent","All tasks"):empty));
+    rows.push(node("p","empty-note",state.searching?"No matching conversations":agReady?"No unread results or running tasks\nViewed conversations remain in Frequent":agEmpty?($("agRecovery").hidden?agEmptyText:"Chats will appear when connected"):workbuddy?empty.replace("Recent","All tasks"):empty));
   }
   const focused=list.contains(document.activeElement)?document.activeElement:null;
   const anchor=force?null:focused||list.querySelector(".task-button:hover");

@@ -127,7 +127,9 @@ class ActivityFeed:
     def acknowledge(self, thread_id: str, version: str) -> dict[str, Any]:
         shell = self.shell
         with shell._state_lock:
-            entry = shell._state["observations"].get(thread_id, {})
+            companion = thread_id.startswith("ag:")
+            ledger = "antigravity_results_v1" if companion else "observations"
+            entry = shell._state.get(ledger, {}).get(thread_id, {})
             if not version or entry.get("result_version") != version:
                 raise ValueError("结果已更新，请重新查看后再标记")
             previous_entry = deepcopy(entry)
@@ -137,7 +139,7 @@ class ActivityFeed:
                 harvest["count"] += 1
                 shell._state["weekly_harvest"] = harvest
             entry["ack_version"] = version
-            if shell.codex_read_receipts:
+            if not companion and shell.codex_read_receipts:
                 shell.codex_read_receipts.record_local_view(thread_id, version, entry)
             else:
                 entry.pop("codex_unread_version", None)

@@ -117,6 +117,8 @@ class NativeWindows(unittest.TestCase):
         return json.loads(output)
 
     def test_scopes_and_deduplicates_sidebar_rows(self):
+        self.assertEqual([x["focused"] for x in self.bridge("focused", "list")["rows"]], [True, False])
+        self.assertFalse(any(x["focused"] for x in self.bridge("background", "list")["rows"]))
         self.assertEqual([x["id"] for x in self.bridge("normal", "list")["rows"]], [A, B])
         self.assertEqual([x["id"] for x in self.bridge("selected", "list")["rows"]], [B])
         self.assertEqual([x["id"] for x in self.bridge("settings", "list")["rows"]], [B])

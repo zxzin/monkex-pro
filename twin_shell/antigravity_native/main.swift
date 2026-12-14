@@ -230,9 +230,11 @@ private func run() throws -> [String: Any] {
     let candidates = try navigations(app)
     guard let target else {
         var seen = Set<String>(), rows: [[String: Any]] = []
+        let focusedID = candidates.first(where: { foreground($0, app, running) })
+            .flatMap { conversationID($0.origin) }
         for nav in candidates {
             for (id, title, _) in nav.links where seen.insert(id).inserted {
-                rows.append(["id": id, "title": title, "selected": conversationID(nav.origin) == id])
+                rows.append(["id": id, "title": title, "focused": focusedID == id])
                 if rows.count == 512 { break }
             }
             if rows.count == 512 { break }

@@ -87,6 +87,9 @@ def _metadata(ids, db):
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25)) as conn:
         conn.execute("PRAGMA query_only=ON")
         columns = "conversation_id,status,last_modified_time,workspace_uris,parent_conversation_id,nesting_depth,killed"
+        available = {row[1] for row in conn.execute("PRAGMA table_info(conversation_summaries)")}
+        for field in ("last_user_input_time", "step_count", "not_fully_idle"):
+            columns += "," + (field if field in available else "NULL")
         rows = conn.execute("SELECT " + columns + " FROM conversation_summaries WHERE conversation_id IN ("
                             + ",".join("?" for _ in ids) + ")", ids)
         return {row[0]: row[1:] for row in rows}
@@ -123,21 +126,23 @@ def read_task_feed(*, request=None, db=None, now=None):
     for row in rows[:512]:
         if isinstance(row, dict) and valid_id(row.get("id")) and row["id"] not in labels:
             title = row.get("title")
-            labels[row["id"]] = title.strip()[:190] if isinstance(title, str) else ""
+            labels[row["id"]] = (title.strip()[:190] if isinstance(title, str) else "", row.get("focused") is True)
     try:
         meta = _metadata(list(labels), db or Path.home() / ".gemini/antigravity/conversation_summaries.db")
     except (OSError, RuntimeError, sqlite3.Error):
         meta = {}
     cards = []
     clock = time.time() if now is None else now
-    for sid, label in labels.items():
-        raw, stamp, uris, parent, depth, killed = meta.get(sid, (None,) * 6)
+    for sid, (label, focused) in labels.items():
+        raw, stamp, uris, parent, depth, killed, user_time, steps, busy = meta.get(sid, (None,) * 9)
         if parent or depth not in (0, None):
             continue
         timestamp = _time(stamp)
         status = "unknown"
-        if raw == "CASCADE_RUN_STATUS_IDLE":
+        if raw == "CASCADE_RUN_STATUS_IDLE" and not busy and not killed:
             status = "idle"
+        elif killed:
+            status = "interrupted"
         elif raw == "CASCADE_RUN_STATUS_RUNNING" and not killed and 0 <= clock - timestamp < 1200:
             status = "running"
         name = label or "未命名对话"
@@ -145,6 +150,7 @@ def read_task_feed(*, request=None, db=None, now=None):
         cards.append({"id": sid, "provider": "antigravity", "name": name, "title": name,
                       "project_label": project, "project_key": "antigravity:" + project,
                       "status": status, "unread": None, "updated_at": timestamp, "can_open": True,
+                      "focused": focused, "input_at": _time(user_time), "step_count": steps,
                       "summary": "", "observation": "Antigravity 当前侧栏"})
     return {"state": "available", "scope": "visible_sidebar", "threads": cards}
 

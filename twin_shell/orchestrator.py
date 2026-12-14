@@ -136,6 +136,54 @@ class WorkTwinShell:
         self.antigravity = antigravity
         if self.antigravity is None and client is None and os.getenv("MONKEX_DISABLE_ANTIGRAVITY") != "1":
             self.antigravity = AntigravityFeed()
+        self._ag_focus = None
+        self._ag_opened = {}
+        if self.antigravity:
+            self.antigravity.observe = self._observe_antigravity
+
+    def _observe_antigravity(self, cards):
+        """Track result generations independently of sidebar presence and navigation counts."""
+        with self._state_lock:
+            previous = self._state.get("antigravity_results_v1", {})
+            now = time.time()
+            baseline = self._state.get("antigravity_since", now)
+            ledger = {k: v for k, v in previous.items() if v.get("at", 0) > now - 7 * 86400}
+            focus = next((c["id"] for c in cards if c.get("focused") is True), None)
+            for card in cards:
+                key, status, stamp = card["id"], card.get("status"), card.get("updated_at") or 0
+                old = ledger.get(key, {})
+                if not now - 7 * 86400 < stamp <= now + 30 or stamp < old.get("at", 0):
+                    continue
+                if status not in {"running", "idle", "interrupted"}:
+                    continue
+                if status != "idle":
+                    ledger[key] = {"status": status, "at": stamp}
+                    continue
+                # A title edit can change modification time without changing the turn.
+                turn = card.get("input_at") or 0
+                steps = card.get("step_count")
+                generation = f"{turn}:{steps}" if turn and isinstance(steps, int) else str(stamp)
+                if old.get("generation") == generation:
+                    entry = dict(old)
+                else:
+                    entry = {"status": "idle", "at": stamp, "generation": generation}
+                    # Establish a quiet baseline for existing idle history. Also catch
+                    # short turns that started and finished between two observations.
+                    if old.get("status") == "running" or (turn or stamp) > max(baseline, old.get("at", 0)):
+                        entry["result_version"] = f"ag:{generation}:{stamp}"
+                if key == focus and key != self._ag_focus and entry.get("result_version"):
+                    entry["ack_version"] = entry["result_version"]
+                ledger[key] = entry
+                card["generation"] = generation
+            if ledger != previous or "antigravity_since" not in self._state:
+                self._state["antigravity_results_v1"] = ledger
+                self._state["antigravity_since"] = baseline
+                try:
+                    self._save_state()
+                except OSError:
+                    self._state["antigravity_results_v1"] = previous
+                    return
+            self._ag_focus = focus
 
     def start(self) -> None:
         if self.antigravity:
@@ -401,6 +449,12 @@ class WorkTwinShell:
         with self._state_lock:
             now = time.time()
             for card in threads:
+                if card.get("provider") == "antigravity" and card.get("status") == "idle":
+                    entry = self._state.get("antigravity_results_v1", {}).get(card["id"], {})
+                    if card.get("generation") and entry.get("generation") == card["generation"] and entry.get("result_version"):
+                        card["status"] = "completed"
+                        card["unread"] = result_is_unread(entry)
+                        card["pending_result_version"] = entry["result_version"] if card["unread"] else None
                 card["navigation"] = navigation_history.snapshot(self._state["navigation_history_v1"], card.get("id"), now)
         return result
 
@@ -462,7 +516,11 @@ class WorkTwinShell:
 
     def acknowledge_result(self, thread_id: str, version: str) -> dict[str, Any]:
         if isinstance(thread_id, str) and thread_id.startswith("ag:"):
-            raise WorkTwinShellError("反重力对话由原客户端管理")
+            with self._state_lock:
+                if not version or self._ag_opened.get(thread_id) != version:
+                    raise WorkTwinShellError("请先打开对应的反重力结果")
+                harvest = self.feed.acknowledge(thread_id, version)
+            return {"ok": True, "weekly_harvest": harvest}
         harvest = self.feed.acknowledge(thread_id, version)
         with self._feed_lock:
             for card in self._feed_snapshot.get("threads", []):
@@ -473,11 +531,17 @@ class WorkTwinShell:
 
     def open_thread(self, thread_id: str) -> dict[str, Any]:
         if isinstance(thread_id, str) and thread_id.startswith("ag:"):
+            with self._state_lock:
+                entry = self._state.get("antigravity_results_v1", {}).get(thread_id, {})
+                version = entry.get("result_version") if result_is_unread(entry) else None
             reply = self.antigravity.open(thread_id) if self.antigravity else {}
             if not isinstance(reply, dict) or reply.get("ok") is not True:
                 raise WorkTwinShellError((reply or {}).get("error") if isinstance(reply, dict) and reply.get("error")
                                          else "暂时无法定位反重力原对话")
-            return self._record_navigation(thread_id)
+            with self._state_lock:
+                if version:
+                    self._ag_opened[thread_id] = version
+                return self._record_navigation(thread_id)
         if not usage_frequency.valid_thread_id(thread_id):
             raise WorkTwinShellError("任务 ID 无效")
         target = self._result_or_raise(self.client.request("thread/read", {"threadId": thread_id, "includeTurns": False}), "定位原任务")

@@ -11,7 +11,7 @@
       const revision=++this.revision;
       const clicked=this.getCard(id);
       const isAg=clicked?.provider==='antigravity'||id.startsWith('ag:');
-      const version=acknowledge&&!isAg&&clicked?.input_request?.pending!==true&&clicked?.unread&&clicked.status!=='running'?clicked.pending_result_version:null;
+      const version=acknowledge&&clicked?.input_request?.pending!==true&&clicked?.unread&&clicked.status!=='running'?clicked.pending_result_version:null;
       this.onPending(id);
       // Serialize OS dispatches and skip superseded queued clicks so the final target wins.
       const promise=this.queue.then(async()=>{
@@ -36,7 +36,7 @@
           }else this.readPlay?.cancel(id);
         }catch(error){
           this.readPlay?.cancel(id);
-          this.onError('Opened Codex; could not save read status: '+error.message);
+          this.onError('Opened Codex; could not save read status: '.replace('Codex',isAg?'Antigravity':'Codex')+error.message);
         }
         return true;
       }).catch(error=>{

@@ -2,6 +2,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 import json
 import tempfile
+import time
 import threading
 import unittest
 from unittest.mock import Mock, patch
@@ -42,6 +43,51 @@ class CompanionTest(unittest.TestCase):
         self.assertNotIn("threads", result["antigravity"])
         self.assertEqual(len(self.shell._feed_snapshot["threads"]), 1)
         self.assertEqual(len(self.feed.snapshot()["threads"]), 1)
+
+    def observe(self, status, stamp, **fields):
+        self.tasks.return_value = {"state": "available", "threads": [
+            {"id": ID, "status": status, "updated_at": stamp, "unread": None, **fields}]}
+        self.feed.collect("tasks")
+        return self.shell.list_threads()["threads"][-1]
+
+    def test_idle_baseline_running_completion_open_restart_and_next_result(self):
+        now = time.time()
+        self.assertFalse(self.observe("idle", now - 600)["unread"])
+        self.assertFalse(self.observe("running", now - 100, focused=True)["unread"])
+        result = self.observe("idle", now - 30, focused=True, input_at=now - 100, step_count=22)
+        self.assertTrue(result["unread"])
+        version = result["pending_result_version"]
+        self.opener.return_value = {"ok": False}
+        with self.assertRaises(WorkTwinShellError):
+            self.shell.open_thread(AG)
+        with self.assertRaises(WorkTwinShellError):
+            self.shell.acknowledge_result(AG, version)
+        self.opener.return_value = {"ok": True, "verified": True}
+        self.shell.open_thread(AG)
+        for _ in range(2):
+            self.assertEqual(self.shell.acknowledge_result(AG, version)["weekly_harvest"]["count"], 1)
+        self.assertFalse(self.shell.list_threads()["threads"][-1]["unread"])
+        self.shell = WorkTwinShell(antigravity=self.feed, state_path=self.path, client=self.client)
+        self.shell._feed_thread = object()
+        self.assertFalse(self.observe("idle", now - 10, input_at=now - 100, step_count=22)["unread"])
+        new = self.observe("idle", now + 2, input_at=now + 1, step_count=30)
+        self.assertTrue(new["unread"])
+        with self.assertRaises((ValueError, WorkTwinShellError)):
+            self.shell.acknowledge_result(AG, version)
+        self.assertNotIn(AG, self.shell._state["observations"])
+
+    def test_native_focus_and_late_click_never_clear_the_next_result(self):
+        now = time.time()
+        self.observe("running", now - 50)
+        old = self.observe("idle", now - 20)
+        self.shell.open_thread(AG)
+        self.observe("running", now - 10)
+        self.assertTrue(self.observe("idle", now - 1)["unread"])
+        with self.assertRaises((ValueError, WorkTwinShellError)):
+            self.shell.acknowledge_result(AG, old["pending_result_version"])
+        self.assertFalse(self.observe("idle", now - 1, focused=True)["unread"])
+        self.assertEqual(self.shell.navigation_snapshot(AG)["open_count"], 1)
+        self.assertEqual(self.shell.weekly_harvest()["count"], 0)
 
     def test_namespaces_are_distinct_after_reload(self):
         with patch("twin_shell.orchestrator.open_codex_thread") as open_codex:

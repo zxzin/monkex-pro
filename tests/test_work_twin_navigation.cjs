@@ -33,6 +33,11 @@ async function run(){
   assert.equal(f.calls.filter(c=>c.url.endsWith('/ack')).length,1,'read cards only navigate');
   assert.equal(f.busy.at(-1),null);
 
+  const ag=fixture([card('ag:id',{provider:'antigravity',status:'completed'})]);
+  await ag.nav.navigate('ag:id');
+  assert.deepEqual(ag.calls[1],{url:'/api/threads/ag%3Aid/ack',body:{version:'v1'}});
+  assert.equal(ag.cards[0].unread,false);
+
   for(const failure of [()=>{throw Error('offline');},()=>({ok:false}),()=>({})]){
     f=fixture();f.api=failure;assert.equal(await f.nav.navigate('a'),false);
     assert.equal(f.calls.length,1);assert.equal(f.cards[0].unread,true);

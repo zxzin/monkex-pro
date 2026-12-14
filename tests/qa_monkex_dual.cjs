@@ -424,7 +424,7 @@ async function tabToSummary(page,target){
           task('codex-a','codex',pick('对齐首页组件','Align homepage components'),'running',pick('正在核对移动端布局','Checking the mobile layout')),
           task('ag:a','antigravity',pick('对齐首页组件','Align homepage components'),'running',pick('正在预览动效过渡帧','Previewing motion transitions')),
           task('codex-b','codex',pick('整理发布清单','Prepare release checklist'),'completed',pick('已整理本轮更新和截图','Release notes and screenshots are ready'),{unread:true}),
-          task('ag:b','antigravity',pick('梳理产品手册','Review the product guide'),'unknown',pick('产品工作台','Product studio'),{unread:null}),
+          task('ag:b','antigravity',pick('梳理产品手册','Review the product guide'),'completed',pick('产品工作台','Product studio'),{unread:true,pending_result_version:'ag:v1'}),
           task('ag:old','antigravity',pick('回看首屏排版','Review the home layout'),'idle',pick('界面设计','Layout design'),{unread:null,updated_at:now-200000})
         ]};
       let failOpen=false,offline=false,quotaRefresh=0,feedPolls=0,diagnosticFeed=diagnostics,openOrder=0;
@@ -439,6 +439,13 @@ async function tabToSummary(page,target){
           if(route.request().method()==='POST')calls.push(decodeURIComponent(p));
           if(p==='/api/events')return route.fulfill({contentType:'text/event-stream',body:'event: ready\ndata: {}\n\n'});
           if(p==='/api/antigravity/refresh'){quotaRefresh++;return route.fulfill({json:{ok:true}});}
+          if(p.endsWith('/ack')){
+            const target=feed.threads.find(t=>t.id===decodeURIComponent(p.split('/')[3]));
+            if(!target?.unread||target.pending_result_version!==route.request().postDataJSON().version)
+              return route.fulfill({status:400,json:{error:'stale receipt'}});
+            target.unread=false;target.pending_result_version=null;
+            return route.fulfill({json:{ok:true,weekly_harvest:feed.weekly_harvest}});
+          }
           if(p.endsWith('/open')){
             if(failOpen)return route.fulfill({status:400,json:{error:'未确认窗口已到达该对话，本次不计入打开记录。'}});
             const selected=feed.threads.find(t=>t.id===decodeURIComponent(p.split('/')[3]));
@@ -513,7 +520,7 @@ async function tabToSummary(page,target){
       assert.ok(await scopeOption(page,'antigravity').evaluate(e=>e===document.activeElement),'ArrowUp from the trigger opens at the last option');
       await page.keyboard.press('Escape');
       assert.ok(await menu.isHidden()&&await toggle.evaluate(e=>e===document.activeElement),'Escape closes the menu and restores focus');
-      for(const [key,selected,count] of [['ArrowDown','codex',2],['End','antigravity',3],['ArrowUp','codex',2],['Home','all',4]]){
+      for(const [key,selected,count] of [['ArrowDown','codex',2],['End','antigravity',2],['ArrowUp','codex',2],['Home','all',4]]){
         await page.keyboard.press('Space');await page.keyboard.press(key);
         assert.ok(await scopeOption(page,selected).evaluate(e=>{
           const style=getComputedStyle(e);
@@ -864,11 +871,12 @@ async function tabToSummary(page,target){
       await agSummary.click();assert.ok(await page.locator('#agDetails').isHidden());
       await codexSummary.click();assert.equal(await page.locator('#quotaDetails').isVisible(),true);
       assert.equal(await page.locator('#creditBalanceValue').textContent(),'123.45');assert.equal(await page.locator('#agDetails').isVisible(),false);
-      await selectScope(page,'antigravity');assert.equal(await page.locator('.task-button').count(),3);
+      await selectScope(page,'antigravity');assert.equal(await page.locator('.task-button').count(),2);
       assert.ok(await scopeIsSelected(page,'antigravity'));
       topbarSpacing.antigravity=await assertTopbar(page);layout.quotaHeight.antigravity=await assertQuotaStrip(page,'antigravity',quotaTypography);
       quotaSurface.antigravity=await assertQuotaPaint(page,await capture('antigravity-only',true));
-      const idle=page.locator('[data-thread-id="ag:old"]');assert.equal(await idle.getAttribute('data-status'),'idle');
+      assert.equal(await page.locator('[data-thread-id="ag:old"]').count(),0);
+      const idle=page.locator('[data-thread-id="ag:b"]');assert.equal(await idle.getAttribute('data-status'),'unread');
       await page.locator('#quotaCoinButton').click();assert.ok(quotaRefresh>=2);assert.ok(!calls.includes('/api/refresh'));
       feed.health.app_server='offline';feed.antigravity.quota={...quota,state:'stale'};await refreshUI();
       await ag.focus();await page.keyboard.press('Tab');await page.keyboard.press('Shift+Tab');
@@ -899,6 +907,20 @@ async function tabToSummary(page,target){
       await refreshUI();
       assert.match(await page.locator('#openMessage').textContent(),lang==='en'?/not recorded/:/不计入打开记录/);
       await page.locator('#dismissNotice').click();
+      assert.equal(await idle.getAttribute('data-status'),'unread','an unconfirmed jump leaves the yellow result');
+      const pending=feed.threads.find(item=>item.id==='ag:b');
+      failOpen=false;
+      await idle.click();
+      await page.waitForFunction(()=>!state.openingId&&document.querySelector('#boardCount').textContent==='1');
+      await refreshUI();
+      assert.equal(await idle.count(),0,'the receipt survives a feed refresh');
+      await page.locator('[data-filter=frequent]').click();
+      assert.equal(await idle.getAttribute('data-status'),'read','read tasks remain accessible');
+      await page.locator('[data-filter=board]').click();
+      Object.assign(pending,{status:'running'});await refreshUI();
+      assert.equal(await idle.getAttribute('data-status'),'running');
+      Object.assign(pending,{status:'completed',unread:true,pending_result_version:'ag:v2'});await refreshUI();
+      assert.equal(await idle.getAttribute('data-status'),'unread','a new result turns yellow again');
       offline=true;await refreshUI();
       assert.equal(await ag.getAttribute('data-status'),'pending');assert.ok(await ag.isDisabled());
       offline=false;await refreshUI();assert.equal(await ag.getAttribute('data-status'),'running');assert.ok(await ag.isEnabled());
@@ -919,11 +941,11 @@ async function tabToSummary(page,target){
         const ids=()=>calls.filter(p=>p.endsWith('/open')).map(p=>p.split('/')[3]);
         failOpen=false;openOrder=2;calls.length=0;
         const codex={...originalThreads[0],navigation:history(1),runtime:{pending_tools:1,activity_at:now}};
-        const other={...originalThreads[3],updated_at:0,can_open:true,navigation:history(2)};
+        const other={...originalThreads[3],status:'idle',unread:false,updated_at:0,can_open:true,navigation:history(2)};
         feed.threads=[codex,other,originalThreads[2]];
         await refreshUI();await selectScope(page,'all');
         await page.locator('[data-filter=board]').click();
-        assert.equal(await page.locator('[data-thread-id="ag:b"]').count(),1,'visible sidebar task without a timestamp survives');
+        assert.equal(await page.locator('[data-thread-id="ag:b"]').count(),0,'read history stays out of Activity');
         assert.equal(await page.locator('#greetMonkey').getAttribute('data-mood'),'working');
         await page.emulateMedia({reducedMotion:width===300?'reduce':'no-preference'});
         assert.equal(await page.locator('#brandMonkey .mx-head').evaluate(el=>getComputedStyle(el).animationName.includes('work-nod')),width!==300);

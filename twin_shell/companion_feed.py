@@ -55,6 +55,7 @@ class AntigravityFeed:
         self._readers = {"tasks": tasks, "quota": quota}
         self._quota_manual = quota is _quota
         self._opener = opener
+        self.observe = None
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._wake = {kind: threading.Event() for kind in self._readers}
@@ -65,7 +66,7 @@ class AntigravityFeed:
     def start(self):
         if self._workers:
             return
-        for kind, seconds in (("tasks", 10), ("quota", QUOTA_PERIOD)):
+        for kind, seconds in (("tasks", 4), ("quota", QUOTA_PERIOD)):
             worker = threading.Thread(target=self._loop, args=(kind, seconds),
                                       name=f"monkex-antigravity-{kind}", daemon=True)
             self._workers.append(worker)
@@ -102,6 +103,8 @@ class AntigravityFeed:
                         cards.append({**item, "id": key, "provider": "antigravity",
                                       "can_send": False, "can_interrupt": False})
                         seen.add(key)
+                if self.observe and value.get("state") in {"available", "partial"}:
+                    self.observe(cards)
                 update = {"threads": cards, "state": value["state"], "observed_at": time.time(),
                           "error": value.get("error"), "code": value.get("code"), "scope": value.get("scope")}
         except Exception:

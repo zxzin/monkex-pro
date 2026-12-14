@@ -53,6 +53,12 @@ func appAX() throws -> (NSRunningApplication, AXUIElement) {
     if scenario == "settings" || scenario == "settingsOnly" {
         first.children.insert(AXUIElement("AXDialog", [], ["AXTitle": "Settings"]), at: 0)
     }
+    if scenario == "focused" || scenario == "background" {
+        first.attrs["AXURL"] = base + other
+        second.attrs["AXURL"] = base + target
+        client.isActive = scenario == "focused"
+        client.isHidden = false
+    }
     if scenario == "selected" {
         first.children = document(base, target).children
         second.attrs["AXURL"] = base + target

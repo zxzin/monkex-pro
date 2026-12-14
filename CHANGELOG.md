@@ -1,5 +1,19 @@
 # Changelog
 
+## Monkex Pro · 2026-12-14
+
+**macOS · 反重力任务动态与已读同步**
+
+- 首次同步时，已有的空闲对话留在历史中。运行中的任务标绿，新完成的未读结果标黄。
+- 确认打开对应结果后，任务移出「任务动态」和「未查看」。跳转失败保留未读；同一对话的新结果会重新提醒。
+- Monkex 根据本机采样记录已读。检测到在反重力前台切换到对应结果时同步已读，保留原有打开次数和收蕉数。详见[双端规则](docs/DUAL_BOARD.md)。
+
+**macOS · Antigravity activity and read receipts**
+
+- Existing idle conversations stay out of Activity on first sync. Running tasks appear in green and newly completed unread results in yellow.
+- Opening the matching result clears it from Activity and Unread. Failed jumps preserve unread status. A newer result gets its own alert.
+- Monkex tracks reads locally. A detected switch to the result in Antigravity clears the alert without counting a Monkex open or harvest.
+
 ## Monkex Pro · 2026-12-13
 
 **双端源码版** · macOS 支持 Codex 与 Antigravity，Windows x64 支持 Codex。保留 Monkex 的应用名称和本地数据路径。

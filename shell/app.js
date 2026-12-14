@@ -132,7 +132,8 @@ function displayStatus(card) {
   if(card.provider==="antigravity"){
     if(state.transportLost)return "pending";
     if(card.sync_pending)return "unknown";
-    return {running:"running",idle:"idle",waiting_user:"waiting",failed:"failed",completed:"finished",result_ready:"finished"}[card.status]||"unknown";
+    if(["completed","result_ready","idle"].includes(card.status)&&typeof card.unread==="boolean")return card.unread?"unread":"read";
+    return {running:"running",idle:"idle",waiting_user:"waiting",failed:"failed",interrupted:"interrupted",completed:"finished",result_ready:"finished"}[card.status]||"unknown";
   }
   const input=inputRequestState(card);
   if(input!=="none")return input;
@@ -630,8 +631,8 @@ function renderSourcePanel(now=Date.now()/1000){
     if(selected)$("currentTaskSource").textContent=option.querySelector(".source-option-label").textContent;
   }
   const boardTab=document.querySelector('[data-filter="board"]');
-  boardTab.firstChild.textContent=(scope==="antigravity"?"全部对话":scope==="all"?"任务动态":"未查看")+" ";
-  boardTab.title=scope==="antigravity"?"本机发现的反重力对话，运行状态以可读取的信号为准":scope==="all"?"Codex 未查看与进行中任务，以及最近活跃的反重力对话":"近24小时未查看结果，以及进行中和待回复任务；项目内优先展示未查看结果";
+  boardTab.firstChild.textContent=(scope==="all"?"任务动态":"未查看")+" ";
+  boardTab.title="近24小时未查看结果，以及进行中和待回复任务；项目内优先展示未查看结果";
   const ag=agQuotaModel(state.antigravity.quota,now),cx=weeklyQuotaState(state.weeklyUsage,now);
   const windows=codexQuotaResets(state.weeklyUsage,state.usageDetails,state.connected,now);
   const statusLabel=scope==="all"?"Codex / Antigravity":scope==="codex"?"Codex":"Antigravity";
@@ -1102,6 +1103,7 @@ function frequentEligible(card,now=Date.now()/1000) {
   // Preserve the independent WorkBuddy preview's existing admission contract.
   if(state.provider?.id==="workbuddy")return (frequency?.count||0)>=2;
   if(frequencyPriority(card)<3)return true;
+  if(card.provider==="antigravity"&&activityTime(card)>now-72*3600)return true;
   return (navigationUsage(card,now)?.last||0)>now-72*3600||!!frequency&&frequency.count>=1&&frequency.last>now-72*3600;
 }
 function scopedThreads(){
@@ -1109,14 +1111,13 @@ function scopedThreads(){
   return state.threads.filter(t=>scope==="all"||scope===(t.provider==="antigravity"?"antigravity":"codex"));
 }
 function boardSets(now=Date.now()/1000) {
-  const scope=state.antigravity?state.sourceScope||"all":"all",threads=scopedThreads();
+  const threads=scopedThreads();
   const active=t=>t.input_request?.pending===true||t.status==="running"||(t.provider==="antigravity"&&t.status==="waiting_user")||(t.provider==="workbuddy"&&["waiting_user","unknown"].includes(t.status))||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true);
   const age=t=>activityTime(t)?Math.max(0,now-activityTime(t)):Infinity;
-  const recentActivity=threads.filter(t=>scope==="antigravity"||state.provider?.id==="workbuddy"||active(t)||age(t)<=86400||
-    (t.provider==="antigravity"&&t.can_open===true&&!activityTime(t)));
+  const recentActivity=threads.filter(t=>state.provider?.id==="workbuddy"||active(t)||age(t)<=86400);
   return {
     recent:state.provider?.id==="workbuddy"?recentActivity:threads.filter(t=>(navigationUsage(t,now)?.last||0)>0),
-    board:recentActivity.filter(t=>t.provider==="antigravity"||active(t)||t.unread||
+    board:recentActivity.filter(t=>active(t)||t.unread||
       (t.status==="failed"&&state.provider?.id!=="workbuddy"&&age(t)<=300)),
     frequent:threads.filter(t=>frequentEligible(t,now)),
   };
@@ -1147,7 +1148,7 @@ function searchResults(query,now){
 function filtered() {
   const now=Date.now()/1000;
   if(state.searching)return searchResults(state.query,now);
-  const rank=t=>t.input_request?.pending===true?(t.unread?0:1):t.provider==="antigravity"?(t.status==="waiting_user"?1:t.status==="running"?3:4):t.status==="running"||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true)?3:state.filter==="recent"&&!t.unread?2:0;
+  const rank=t=>t.input_request?.pending===true?(t.unread?0:1):t.provider==="antigravity"&&t.status==="waiting_user"?1:t.status==="running"||(t.status==="unknown"&&t.last_observed_status==="running"&&t.sync_pending===true)?3:state.filter==="recent"&&!t.unread?2:0;
   const sorted=(boardSets(now)[state.filter]||[]).sort(state.filter==="frequent"?(a,b)=>{
     if(state.provider?.id!=="workbuddy"){
       const left=navigationUsage(a,now),right=navigationUsage(b,now);
@@ -1227,8 +1228,9 @@ function renderList(force=false) {
     const empty=state.filter==="board"?(state.connected?(workbuddy?"暂无未查看结果或进行中任务\n最近结果可在「最近记录」找回":"暂无未查看结果或进行中任务\n已查看的对话可在「常用对话」找回"):"运行状态待同步"):state.filter==="frequent"?
       (workbuddy?(frequencyReady()?"近7天独立运行满2次的对话收录到这里":"运行频次待同步"):"近72小时打开或运行过的对话会显示在这里"):workbuddy?"近24小时暂无记录":"从 Monkex 打开对话后，会记录在这里";
     const agEmpty=state.antigravity&&state.sourceScope==="antigravity"&&state.filter==="board";
+    const agReady=agEmpty&&["available","partial"].includes(state.antigravity.state);
     const agEmptyText=({permission_required:"点「去设置」，允许 Monkex 访问反重力对话。",unsupported:"当前平台暂不支持反重力桌面读取。",app_unavailable:"请先打开反重力桌面客户端。",sidebar_unavailable:"请返回反重力对话窗口，展开要查看的项目侧栏。",helper_unavailable:"此版本缺少反重力读取组件。",loading:"正在读取反重力对话…"})[state.antigravity?.code||state.antigravity?.state]||"暂未读取到反重力对话";
-    rows.push(node("p","empty-note",state.searching?"没有匹配的对话":agEmpty?($("agRecovery").hidden?agEmptyText:"对话连接后将在这里显示"):workbuddy?empty.replace("最近记录","全部任务"):empty));
+    rows.push(node("p","empty-note",state.searching?"没有匹配的对话":agReady?"暂无未查看结果或进行中任务\n已查看的对话可在「常用对话」找回":agEmpty?($("agRecovery").hidden?agEmptyText:"对话连接后将在这里显示"):workbuddy?empty.replace("最近记录","全部任务"):empty));
   }
   const focused=list.contains(document.activeElement)?document.activeElement:null;
   const anchor=force?null:focused||list.querySelector(".task-button:hover");
