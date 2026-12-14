@@ -2,6 +2,16 @@
 
 ## Monkex Pro · 2026-12-14
 
+**Monkee · 树上动作轮换**
+
+- 小猴在踩蕉爬树、荡秋千、倒挂张望、顺树干滑下和叶片二连跳之间轮换。每轮随机排序，五套动作各一次，跨轮也不会连续重复。动作速度和停顿随轮换变化。
+- 当前视图有运行任务时才活动。展开看板时暂停，收起后接着动；任务结束、离线或开启「减少动态」时回到叶片上休息。
+
+**Monkee · Tree animations**
+
+- Monkee climbs over bananas, swings, hangs upside down, slides down the trunk and double-bounces on a leaf. All five moves play once per shuffle with varied pacing and no immediate repeats across rounds.
+- Animation follows running tasks in the current view. Opening the board pauses the action. Monkee rests when work stops, the connection drops or reduced motion is enabled.
+
 **macOS · 反重力任务动态与已读同步**
 
 - 首次同步时，已有的空闲对话留在历史中。运行中的任务标绿，新完成的未读结果标黄。

@@ -12,12 +12,37 @@ let tick=null,sync,media,visibility;
 const watched=new Set();
 const reduce={matches:false,addEventListener(_,cb){media=cb;}};
 const document={documentElement:root,hidden:false,addEventListener(_,cb){visibility=cb;}};
-const context={document,window:{matchMedia:()=>reduce},launcher,
+const context={document,window:{matchMedia:()=>reduce},launcher,Math:Object.assign(Object.create(Math),{random:()=>0}),
   MutationObserver:class{constructor(fn){sync=fn}observe(target,options){if(target===tree)for(const attr of options.attributeFilter)watched.add(attr)}},
   requestAnimationFrame(cb){assert.equal(tick,null,'single clock even after repeated snapshots');tick=cb;return 1;},
   cancelAnimationFrame(){tick=null;}};
-vm.runInNewContext(art.slice(art.indexOf('const fanAngles='),art.indexOf('function illustration('))+'animateTree(launcher);',context);
-const {sample}=context;
+vm.runInNewContext(art.slice(art.indexOf('const fanAngles='),art.indexOf('function illustration('))+'this.trips=trips;animateTree(launcher);',context);
+const {trips,tripPicker}=context;
+const sample=t=>context.sample(t,trips[0].frames);
+const pick=tripPicker();
+assert.ok(trips.length>=5);
+let previous;
+for(let i=0;i<6;i++){
+  const cycle=new Set();
+  for(const _ of trips){
+    const next=pick();
+    assert.notEqual(next,previous,'no repeats across shuffles');
+    cycle.add(next);previous=next;
+  }
+  assert.equal(cycle.size,trips.length);
+  context.Math.random=()=>i%2?.999:0;
+}
+context.Math.random=()=>0;
+for(const {frames} of trips){
+  const end=frames.at(-1)[0];
+  for(const t of [-10,0,end,end+1])assert.deepEqual(context.sample(t,frames).slice(1),sample(0).slice(1));
+  for(let t=0;t<=end;t+=.25){
+    const pose=context.sample(t,frames);
+    const [,x,y,,,grip,free]=pose;
+    assert.ok(pose.every(Number.isFinite)&&x>=22&&x<=122&&y>=38&&y<=124);
+    if(Math.abs(pose[3])>90)assert.ok(grip===40&&free===0,'tail supports the inverted pose');
+  }
+}
 assert.deepEqual(sample(0).slice(1),sample(100).slice(1),'seamless cycle');
 assert.doesNotMatch(art,/mx-(smile|shades|arm|leg|frown|chain)/);
 assert.ok(css.includes('animation:fruit-set'),'new fruit sprouts on the tree');
@@ -26,7 +51,7 @@ for(const [start,end,anchor] of [[10,30,73],[39,53,40],[66,76,40],[81,92,65]]){
     const [,x,y,,,grip,free]=sample(t);
     assert.equal(grip,anchor,'tail tip stays anchored throughout a swing');
     assert.equal(free,0);
-    assert.ok(x>=24&&x<=114&&y>=35&&y<=120);
+    assert.ok(x>=24&&x<=114&&y>=38&&y<=120);
   }
 }
 const step=now=>{const cb=tick;tick=null;cb(now);};

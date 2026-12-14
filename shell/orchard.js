@@ -199,7 +199,7 @@
     [48, 41, 46,  11,1,   40,0,0,0,0],
     [49, 46, 48,   5,.87, 40,0,0,0,3],
     [50, 46, 48,  -8,.92, 40,0,0,0,1],
-    [52, 62, 36, -14,1,   40,0,0,0,-1],
+    [52, 62, 39, -14,.96, 40,0,0,0,-1],
     [53,...crown, -6,.86, 40,0,0,0,4],
     [56,...crown,  7,1,   40,1,0,0,0],
     [61,...crown, 10,1,   40,1,0,0,1],
@@ -217,12 +217,92 @@
     [100,...lower, 9,1,   93,1,1,0,0],
   ];
 
+  // Each excursion leaves and returns to the same loaded leaf. Times are
+  // local beats so a short swing and a long climb keep their own cadence.
+  const takeoff=route.slice(0,4);
+  function land(t,grip){
+    return [[t,...lower,-7,1,grip,0,0,0,0],
+      [t+2,...lower,-12,.8,grip,0,6,0,0],
+      [t+5,...lower,7,1.03,90,1,.4,0,0],
+      [t+8,...route[0].slice(1)]];
+  }
+  const trips=[
+    {frames:route,blinks:[12,28,58,94],look:60},
+    // Swing past the trunk twice, losing height on the return.
+    {frames:[...takeoff,
+      [17,78,123,-24,1.04,73,0,-2,0,0],
+      [22,32,93,-38,1,73,0,0,0,0],
+      [25,26,82,-12,.98,73,0,0,0,0],
+      [31,78,123,23,1.06,73,0,0,0,0],
+      [37,119,88,35,1,73,0,0,0,0],
+      [40,121,85,11,1,73,0,0,0,0],
+      [45,79,122,-19,1.05,73,0,0,0,0],
+      [50,42,101,-25,1,73,0,0,0,0],
+      [56,79,121,12,1,73,0,0,0,0],
+      ...land(61,73)],blinks:[13,32,46,63],look:39},
+    // Hook the tail over the crown, tip upside down and peek sideways.
+    {frames:[route[0],
+      [ 6,...lower,-18,.96,68,0,2,0,0],
+      [12,...lower,-26,.91,40,0,3,0,0],
+      [18,113,85,-41,1.02,40,0,-2,0,0],
+      [23,98,93,-85,1,40,0,0,0,1],
+      [28,65,93,-160,1,40,0,0,0,3],
+      [34,49,86,-198,1,40,0,0,0,1],
+      [42,85,95,-172,1,40,0,0,0,2],
+      [49,76,95,-181,1,40,0,0,0,2],
+      [54,63,91,-145,.98,40,0,0,0,1],
+      [60,87,98,-52,1.04,40,0,0,0,2],
+      ...land(65,40)],blinks:[12,26,41,59,67],look:46},
+    // Scale the right fork, check the bananas, then slide down the trunk.
+    {frames:[route[0],
+      [ 4,...lower,13,1,65,0,1,0,0],
+      [ 8,...lower,7,.8,40,0,6,0,0],
+      [13,108,92,-6,1.07,40,0,0,0,0],
+      [18,115,83,-9,1.05,40,0,-3,0,0],
+      [22,103,46,6,1,40,0,0,0,0],
+      [24,103,46,10,.84,40,0,0,0,4],
+      [28,103,46,-12,1,40,0,0,0,1],
+      [35,103,46,-17,.94,40,0,0,0,2],
+      [40,...crown,4,.93,40,0,0,0,1],
+      [44,...crown,8,.98,40,1,0,0,2],
+      [50,...crown,-8,.91,40,0,0,0,3],
+      [55,62,72,-16,1.06,40,0,0,0,0],
+      [59,64,77,5,.96,49,0,0,0,0],
+      [67,70,114,12,1.09,73,0,0,0,0],
+      [70,84,117,19,.96,73,0,0,0,0],
+      ...land(75,73)],blinks:[12,24,43,58,77],look:32},
+    // A springboard jump with a smaller after-bounce on the same leaf.
+    {frames:[route[0],
+      [6,...lower,-11,.97,93,1,2,0,0],
+      [10,...lower,-17,.77,90,1,7,0,0],
+      [15,115,85,-4,1.08,81,1,-4,0,0],
+      [19,121,77,15,1,81,1,1,0,0],
+      [24,...lower,4,1.06,90,1,0,0,0],
+      [26,...lower,-6,.8,93,1,6,0,0],
+      [31,110,92,-14,1.04,91,1,-2,0,0],
+      [36,...lower,1,1,93,1,0,0,0],
+      [38,...lower,6,.91,93,1,3,0,0],
+      [42,...route[0].slice(1)]],blinks:[10,26,38],look:18}
+  ];
+
+  function tripPicker(){
+    let bag=[],previous;
+    return ()=>{
+      if(!bag.length)bag=trips.slice();
+      const choices=bag.filter(trip=>trip!==previous);
+      previous=choices[Math.floor(Math.random()*choices.length)];
+      bag.splice(bag.indexOf(previous),1);
+      return previous;
+    };
+  }
+
   // Monotone Hermite keeps speed through intermediate points but comes to
   // rest at changes of direction, with no overshoot past the fruit or hat.
-  function sample(t){
-    const i=route.findIndex(row=>row[0]>=t);
-    if(i<=0)return route[0];
-    const a=route[i-1],b=route[i],span=b[0]-a[0],u=(t-a[0])/span;
+  function sample(t,frames){
+    const i=frames.findIndex(row=>row[0]>=t);
+    if(i<0)return frames[frames.length-1];
+    if(i===0)return frames[0];
+    const a=frames[i-1],b=frames[i],span=b[0]-a[0],u=(t-a[0])/span;
     return a.map((v,j)=>{
       const slope=(p,q)=>(q[j]-p[j])/(q[0]-p[0]);
       const tangent=(p,q,r)=>{
@@ -231,7 +311,7 @@
         return l*h>0?2*l*h/(l+h):0;
       };
       return v+(b[j]-v)*u*u*(3-2*u)+span*u*(1-u)*
-        ((1-u)*tangent(route[i-2],a,b)-u*tangent(a,b,route[i+1]));
+        ((1-u)*tangent(frames[i-2],a,b)-u*tangent(a,b,frames[i+1]));
     });
   }
 
@@ -249,9 +329,12 @@
     const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
     const move=(name,value)=>parts[name].setAttribute("transform",value);
     const arch=(t,mid,width)=>Math.max(0,1-Math.abs(t-mid)/width)**2;
+    const pick=tripPicker();
+    let trip=pick(),beat=68;
     function paint(t){
-      const [,baseX,baseY,tilt,sy,grip,free,low,high,bend]=sample(t);
-      const nod=launcher.dataset.mood==="waiting"?Math.sin((t-55)*1.45)*arch(t,60,6)*14:0;
+      const {frames,blinks,look}=trip;
+      const [,baseX,baseY,tilt,sy,grip,free,low,high,bend]=sample(t,frames);
+      const nod=launcher.dataset.mood==="waiting"?Math.sin((t-look)*1.45)*arch(t,look,6)*14:0;
       const angle=tilt+nod;
       // Rotate each fork about its stem, and use the same displacement
       // for its rider, including the small horizontal travel of the saddle.
@@ -263,11 +346,12 @@
       const x=baseX+flex("lower",low,1)+flex("upper",high,-upperScale);
       const y=baseY-.6+low+high+bend-1.02*radius*sy;
       move("head",`translate(${x} ${y}) rotate(${angle}) scale(${radius/Math.sqrt(sy)} ${radius*sy})`);
-      const blink=Math.max(arch(t,12,1.6),arch(t,28,1.8),arch(t,58,2),arch(t,94,2));
+      const blink=blinks.reduce((v,b)=>Math.max(v,arch(t,b,2)),0);
+      const gaze=.18*(arch(t,look-3,4)-arch(t,look+2,4));
       for(const eye of ["eye-left","eye-right"]){
-        move(eye,`translate(0 -.16) scale(1 ${1-blink*.91}) translate(0 .16)`);
+        move(eye,`translate(${gaze} -.16) scale(1 ${1-blink*.91}) translate(0 .16)`);
       }
-      move("cap",`translate(0 ${-.13*Math.sin(t*.72)*arch(t,54,5)-.1*(1-sy)})`);
+      move("cap",`translate(0 ${-.09*Math.sin(t*.72)*arch(t,look,5)-.38*(1-sy)})`);
 
       // The tip stays on the trunk through a swing. Once the rider is
       // supported, uncoil into the compact resting curl of the logo.
@@ -275,7 +359,7 @@
       const s=baseX>90?-1:1;
       const mix=(a,b)=>a+(b-a)*free;
       const anchor=70+Math.min(10,(grip-40)*.4);
-      const tipX=mix(anchor,x+s*22), tipY=mix(grip,y+9);
+      const tipX=mix(anchor,x+s*22), tipY=mix(grip+(grip===40?bend:0),y+9);
       const pull=Math.min(1,Math.abs(y-grip)/30);
       const sweep=15+6*(1-pull);
       parts.tail.setAttribute("d",`M${x+side*5} ${y+6}
@@ -285,7 +369,7 @@
         c${mix(-2,1.5*s)} -7 ${mix(13,-1*s)} ${mix(-7,-6)} ${mix(11,-1*s)} ${mix(-1,-6)}
         q${mix(-1,0)} ${mix(3,0)} ${mix(-4,0)} ${mix(3,0)}`);
       foliage.setAttribute("transform",`translate(0 ${bend})`);
-      const lag=arch(t,55,5)*5-arch(t,58,4)*2+arch(t,70,4)*3;
+      const lag=2*(sample(t-2,frames)[9]-bend);
       for(const group of fruitGroups){
         group.style.transform=`translateY(${bend/2}px)`;
         group.style.setProperty("--sway",`${lag}deg`);
@@ -297,8 +381,14 @@
     function step(now){
       const elapsed=last===null?0:now-last;
       if(last===null||elapsed>=32){
-        phase=(phase+Math.min(100,elapsed)/68)%100;
-        paint(phase);
+        const wasMoving=phase>=0;
+        phase+=Math.min(100,elapsed)/beat;
+        if(phase>=trip.frames[trip.frames.length-1][0]){
+          trip=pick();
+          beat=60+Math.random()*18;
+          phase=-(3+Math.random()*13);
+        }
+        if(wasMoving||phase>=0)paint(phase);
         last=now;
       }
       frame=requestAnimationFrame(step);
@@ -312,7 +402,7 @@
         if(frame)cancelAnimationFrame(frame);
         frame=0;
         last=null;
-        if(stopped&&phase!==0){phase=0;paint(phase);}
+        if(stopped&&phase!==0){phase=0;trip=pick();paint(phase);}
       }else if(!frame)frame=requestAnimationFrame(step);
     }
     const observer=new MutationObserver(sync);
